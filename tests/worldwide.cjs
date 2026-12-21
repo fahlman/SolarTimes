@@ -122,6 +122,16 @@ const html=fs.readFileSync('dist/index.html','utf8');
 assert(html.includes('<div class="settings" hidden>'));
 assert(/JavaScript/.test(html.match(/id="location-status"[^>]*>([^<]*)/)[1]));
 assert(html.includes('prefers-color-scheme:dark'));
+// The small text on the page background stays readable (WCAG AA, 4.5:1) in light and dark.
+const luminance=hex=>hex.match(/[0-9a-f]{2}/g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+const contrast=(a,b)=>{const [dim,bright]=[luminance(a),luminance(b)].sort((x,y)=>x-y);return (bright+.05)/(dim+.05);};
+for(const css of html.split('@media(prefers-color-scheme:dark)')){
+ const page=css.match(/:root\{[^}]*background:(#[0-9a-f]{6})/)[1];
+ for(const name of ['hint','footer']){
+  const ratio=contrast(css.match(new RegExp(`\\.${name}[^{}]*\\{[^}]*?\\bcolor:(#[0-9a-f]{6})`))[1],page);
+  assert(ratio>=4.5,`${name} text on ${page}: ${ratio.toFixed(2)}:1`);
+ }
+}
 for(const name of ['toolbar','chart-wrap','date-controls','selected-date','comparison-panels','hint'])assert(html.includes(`class="${name} needs-location"`),name);
 assert(html.includes('<a id="download" class="needs-location" download>'));
 (async()=>{for(const mode of ['success','denied','race'])await ui(mode);console.log('PASS: worldwide offsets, sorted zones, local dates, polar gaps, leap years, geolocation success/denial/cancellation, and date changes.');})();
