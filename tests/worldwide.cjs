@@ -104,6 +104,11 @@ async function ui(mode){
  elements.chart.listeners.pointermove({clientX:650,clientY:300});
  assert.equal(elements.day.value,beforeHover);assert.equal(elements.rise.textContent,beforeTime);
  assert.equal(elements.tip.hidden,false);assert(elements.tip.innerHTML.includes('2026'));assert(elements.tip.innerHTML.includes('Actual:'));assert(elements.tip.innerHTML.includes('Comparison:'));
+ // A tap keeps its times after the finger lifts; a swipe or a departing mouse doesn't.
+ const chart=elements.chart.listeners,point={clientX:650,clientY:300};
+ chart.pointerdown(point);chart.pointerleave({pointerType:'touch'});assert.equal(elements.tip.hidden,false);
+ chart.pointercancel();assert.equal(elements.tip.hidden,true);
+ chart.pointermove(point);assert.equal(elements.tip.hidden,false);chart.pointerleave({pointerType:'mouse'});assert.equal(elements.tip.hidden,true);
  elements['clear-date'].onclick();
  elements.chart.listeners.pointermove({clientX:650,clientY:300});assert.equal(elements.day.value,'');assert.equal(elements.tip.hidden,false);
  assert.equal(elements.day.value,'');assert.equal(elements.selected.textContent,'—');assert.equal(elements['actual-dst'].indeterminate,true);assert.equal(elements.prev.disabled,true);
