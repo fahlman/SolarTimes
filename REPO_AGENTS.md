@@ -1,26 +1,66 @@
 # Project instructions
 
-## Approved purpose and scope
+## Purpose
 
-Ryan requested a new local repository under ~/Developer containing the existing web chart files. Product: Solar Times. Repository/project: SolarTimes. Type: static browser web tool, not a native Mac app. Modules/targets: no compiler modules or native targets; dist/app.js owns the interface, dist/solar.js owns solar calculations, dist/zones.js owns time zone conversion, and dist/index.html owns markup and styles. The interface depends on SolarMath; calculations do not depend on the interface.
+Solar Times shows sunrise, solar noon and sunset for the person's own location, over a year, in their time zone and one to compare with. It's a static page for current web browsers, not a native Mac app. Owner: Ryan. The product is Solar Times; the repository and project are SolarTimes. `README.md` describes how the page behaves.
 
-No external runtime dependencies, package manager, build step, signing, entitlements, or durable application data storage. Swift/Xcode settings do not apply. CSV is an optional generated export, never an input.
+What Ryan approved, with his chat requests as the project record:
+
+- A local repository under `~/Developer` holding the existing finished web chart, imported unchanged after the bootstrap commit.
+- The browser's location by default, the device's time zone, and a worldwide menu sorted UTC−12 to UTC+14.
+- Fixed browser settings as solid actual lines and adjustable comparison settings as dashed lines, for the same event instants, with two matching readout sections.
+- The name Solar Times, and results only for an allowed browser location, with no stand-in place.
+
+## Toolchain
+
+Plain HTML, CSS and JavaScript that the browser runs as written. No compiler, build step, package manager, signing or entitlements. Node.js runs the checks; no version is pinned. Swift and Xcode settings don't apply.
 
 ## Commands
 
-- Tools: Node.js is `$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node`, which isn't on the command path, so use that full path for `node` below. The ChatGPT app installs it for Codex: if it's missing, open that app, start a Codex task, and check the path again. The preview's `python3` is `/usr/bin/python3`, which runs the copy in Xcode; if it fails, check that Xcode is installed and selected (`xcode-select -p`).
+`node` below means the full path under [Tools](#tools).
+
 - Build: none; serve dist directly.
 - Preview: `python3 -m http.server 8765 --directory dist`.
 - Syntax checks (requires Node.js): `node --check dist/app.js`, `node --check dist/solar.js` and `node --check dist/zones.js`.
 - Manual check: run the preview and open it on localhost; verify that nothing is shown before location is allowed, the chart, hover times, dates across years including leap day, the worldwide menu, geolocation success/denial/cancellation, local date boundaries and polar gaps.
 - Regression check: `node tests/worldwide.cjs`.
-- Release: the project tags no releases. The page is live at https://ryan.fahlsing.com/solar-times, as a hand-made copy of the four `dist/` files in `public/solar-times/` of `fahlman/ryan.fahlsing.com`. To refresh it, copy the four files from this repository's `main`, put `/solar-times/` in front of the three script paths in the copied `index.html`, and open a pull request there, following that repository's `REPO_AGENTS.md`. Merging that pull request publishes the page, so it needs Ryan's approval. Merging here publishes nothing. Existing Sites identity is retained in .openai/hosting.json for provenance; use the Sites workflow only when publication is requested.
 
-## Bootstrap status
+## Checks
 
-Project source is an existing finished static site, imported unchanged after the bootstrap commit. The GitHub repository is public; it has no CI. Ryan's chat request is the project record. Current approved task: request browser geolocation by default, use the device time zone, and support a worldwide menu sorted UTC−12 to UTC+14. Current approved extension: fixed browser settings/solid actual lines and adjustable comparison settings/dashed lines for the same event instants, with two matching readout sections. Current approved change: the product is named Solar Times and shows results only for an allowed browser location, with no stand-in place.
+Which checks each kind of change needs, under the shared `AGENTS.md` §4. The commands are above.
 
-## Ryan's decisions about history and review
+| Change | Checks |
+| --- | --- |
+| `dist/app.js`, `dist/solar.js` or `dist/zones.js` | The syntax check of each file changed, the regression check, and the parts of the manual check the change could affect |
+| `dist/index.html` | The regression check, which reads the page's markup, and the parts of the manual check the change could affect |
+| `tests/worldwide.cjs` | The regression check |
+| Documentation only, such as `README.md` or this file | No script checks it. Read the changed text against the code, command or setting it describes, and check that changed links work |
+
+GitHub runs none of these: the repository has no CI. Nothing runs on commit or push either.
+
+## Modules
+
+- `dist/index.html` owns markup and styles.
+- `dist/app.js` owns the interface. It depends on `dist/zones.js`.
+- `dist/zones.js` owns time zone conversion. It depends on `dist/solar.js`.
+- `dist/solar.js` owns solar calculations and depends on neither.
+
+No packages or external runtime dependencies. The page stores no data. CSV is an optional generated export, never an input.
+
+## Tools
+
+- Node.js is `$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node`, which isn't on the command path. The ChatGPT app installs it for Codex: if it's missing, open that app, start a Codex task, and check the path again.
+- The preview's `python3` is `/usr/bin/python3`, which runs the copy in Xcode. If it fails, check that Xcode is installed and selected (`xcode-select -p`).
+
+## Releases
+
+- **Website copy.** The page is live at https://ryan.fahlsing.com/solar-times, as a hand-made copy of the four `dist/` files in `public/solar-times/` of `fahlman/ryan.fahlsing.com`. To refresh it, copy the four files from this repository's `main`, put `/solar-times/` in front of the three script paths in the copied `index.html`, and open a pull request there, following that repository's `REPO_AGENTS.md`. Merging that pull request publishes the page, so it needs Ryan's approval. This path has no switch here.
+- **Sites.** The existing Sites identity is kept in `.openai/hosting.json` for provenance. Use the Sites workflow only when publication is requested. This path has no switch here.
+- Merging here publishes nothing. The project tags no releases, so it has no tag style.
+
+## Project rules
+
+### Ryan's decisions about history and review
 
 Recorded 2026-12-16, relayed by the cross-project manager session. Ryan's words, exactly:
 
@@ -30,6 +70,6 @@ Recorded 2026-12-16, relayed by the cross-project manager session. Ryan's words,
 
 On that basis the repository history was rewritten to remove the old place name, with no backup and no Codex review of the rewrite.
 
-## Public repository
+### Public repository
 
 Made public at Ryan's direction on 2026-12-16 after the history was reduced to one clean saved version. Ryan's word, as relayed by the cross-project manager session: "make the repo public"; he then confirmed by button "Yes, make it public", and, after an older version was found to still hold his hometown's map coordinates, "Yes, one clean version". The one saved version carries his name and GitHub's no-reply email address (he chose "Yes, recreate the repo" to replace the earlier version that showed his own address), the license is MIT (Ryan's button answer "Yes, MIT (Recommended)", 2026-12-17, relayed by the cross-project manager session), and `.openai/hosting.json` holds an old hosting ID. The files and the whole history were checked for secrets, private paths and any hometown reference (name, coordinates, record link) before the change; none were found. Protection follows the shared rules: secret scanning with push protection, Dependabot alerts and security updates, private vulnerability reporting, approval before workflows run for outside contributors, automatic deletion of merged branches, and a ruleset that blocks deleting or force-pushing `main`. The project tags no releases, so it has no tag ruleset.
