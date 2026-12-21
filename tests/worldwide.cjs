@@ -1,7 +1,11 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const context={Intl,Date,Math,Map,Set,Number,String,Array,Object,RangeError};context.window=context;vm.createContext(context);
-for(const f of ['solar.js','zones.js'])vm.runInContext(fs.readFileSync('dist/'+f,'utf8'),context);
-const z=context.ZoneMath;
+function load(intl){
+ const context={Intl:intl,Date,Math,Map,Set,Number,String,Array,Object,RangeError};context.window=context;vm.createContext(context);
+ for(const f of ['solar.js','zones.js'])vm.runInContext(fs.readFileSync('dist/'+f,'utf8'),context);
+ return context;
+}
+const context=load(Intl),z=context.ZoneMath,deviceZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+assert.equal(z.browserZone(),deviceZone);
 assert.equal(z.offset(Date.parse('2026-07-01T12:00Z'),'Asia/Kathmandu'),345);
 assert.equal(z.offset(Date.parse('2026-01-01T12:00Z'),'Australia/Adelaide'),630);
 assert.equal(z.offset(Date.parse('2026-07-01T12:00Z'),'Australia/Adelaide'),570);
@@ -36,7 +40,7 @@ class Element{
  constructor(){this.value='';this.checked=false;this.children=[];this.dataset={};this.listeners={};this.validity={valid:true};this.attrs={};this.style={};this.offsetWidth=180;this.offsetHeight=70;}
  setAttribute(k,v){this.attrs[k]=v}appendChild(e){this.children.push(e)}replaceChildren(){this.children=[]}addEventListener(k,fn){this.listeners[k]=fn}removeAttribute(k){delete this[k];delete this.attrs[k]}
 }
-async function ui(mode){
+async function ui(mode,context,browserZone){
  const elements={};for(const id of ['before-noon','after-noon','night','actual-before-noon','actual-after-noon','actual-night','actual-zone','actual-dst','actual-rise','actual-noon','actual-set','today','clear-date','clock-12','zone','clock-policy','use-location','chart','tip','day','selected','rise','noon','set','prev','next','download','location-name','location-status','page'])elements[id]=new Element();
  elements['use-location'].checked=true;
  elements.chart.createSVGPoint=()=>({x:0,y:0,matrixTransform(){return this}});
@@ -74,7 +78,7 @@ async function ui(mode){
  assert.equal(elements.page.dataset.located,'yes');assert(elements['location-name'].textContent.includes('-33.868800'));assert(elements.download.href);
  toggle(false);assertAskingForLocation();
  toggle(true);assertAskingForLocation();locate();
- assert.equal(elements.zone.value,elements['actual-zone'].value);
+ assert.equal(elements['actual-zone'].value,browserZone);assert.equal(elements.zone.value,browserZone);
  for(const id of ['rise','noon','set'])assert.equal(elements[id].textContent,elements['actual-'+id].textContent);
  assert(!/AM|PM/.test(elements.rise.textContent));
  assert(elements.chart.children.some(e=>e.textContent==='00:00'));
@@ -112,7 +116,7 @@ async function ui(mode){
  assert.notEqual(elements.day.value,'');assert.notEqual(elements.rise.textContent,'—');
  elements['clear-date'].onclick();
  elements.today.onclick();
- assert.equal(elements.day.value,z.dateAt(Date.now(),Intl.DateTimeFormat().resolvedOptions().timeZone));assert.notEqual(elements.rise.textContent,'—');
+ assert.equal(elements.day.value,z.dateAt(Date.now(),browserZone));assert.notEqual(elements.rise.textContent,'—');
  elements.day.listeners.change();assert.notEqual(elements.day.value,'');
  elements.day.value='2028-02-29';elements.day.listeners.change();assert.equal(elements.day.value,'2028-02-29');assert.equal(elements['actual-dst'].checked,z.daylight(elements.day.value,elements['actual-zone'].value));assert(elements.selected.textContent.includes('2028'));
  return elements;
@@ -124,4 +128,19 @@ assert(/JavaScript/.test(html.match(/id="location-status"[^>]*>([^<]*)/)[1]));
 assert(html.includes('prefers-color-scheme:dark'));
 for(const name of ['toolbar','chart-wrap','date-controls','selected-date','comparison-panels','hint'])assert(html.includes(`class="${name} needs-location"`),name);
 assert(html.includes('<a id="download" class="needs-location" download>'));
-(async()=>{for(const mode of ['success','denied','race'])await ui(mode);console.log('PASS: worldwide offsets, sorted zones, local dates, polar gaps, leap years, geolocation success/denial/cancellation, and date changes.');})();
+// A device can report no zone, or one Intl rejects: the page still loads, on UTC.
+function reporting(timeZone){
+ return {supportedValuesOf:key=>Intl.supportedValuesOf(key),DateTimeFormat:function(locale,options){
+  if(options&&options.timeZone===timeZone)throw new RangeError('Invalid time zone specified: '+timeZone);
+  return options?new Intl.DateTimeFormat(locale,options):{resolvedOptions:()=>({timeZone})};
+ }};
+}
+(async()=>{
+ for(const mode of ['success','denied','race'])await ui(mode,context,deviceZone);
+ for(const reported of ['Etc/Unknown',undefined]){
+  const unusable=load(reporting(reported));
+  assert.equal(unusable.ZoneMath.browserZone(),'UTC');assert(unusable.ZoneMath.list().every(item=>item.id&&item.id!==reported));
+  await ui('success',unusable,'UTC');
+ }
+ console.log('PASS: worldwide offsets, sorted zones, local dates, polar gaps, leap years, geolocation success/denial/cancellation, date changes, and unusable device time zones.');
+})();

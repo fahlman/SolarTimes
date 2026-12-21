@@ -26,13 +26,13 @@ Then visit http://localhost:8765.
 [Calculation reference](https://gml.noaa.gov/grad/solcalc/calcdetails.html).
 Future dates assume current time zone rules continue. Observed sunrise and sunset may vary with terrain and atmospheric conditions.
 
-No release is configured.
+The page is live at <https://ryan.fahlsing.com/solar-times>, as a copy of the `dist/` files in [fahlman/ryan.fahlsing.com](https://github.com/fahlman/ryan.fahlsing.com/tree/main/public/solar-times). A change here reaches it only when that copy is updated.
 
 ## Location and time zones
 
 The page initially requests geolocation with “Use my location” checked. Coordinates remain in memory in the browser and are not uploaded or persisted. While location is unanswered, refused, unavailable or unchecked, the page asks for it and shows no results; there is no stand-in location. A browser may require interacting with the checkbox before showing its permission prompt.
 
-The initial time zone comes from `Intl.DateTimeFormat().resolvedOptions().timeZone`; it is the device setting, not a geographic lookup. The comparison menu includes all `Intl.supportedValuesOf('timeZone')` identifiers plus fixed offsets UTC−12 through UTC+14, sorted by current offset then name. Modern browsers with `Intl.supportedValuesOf` are required. Browser time zone data may differ in freshness, and future legal changes cannot be predicted.
+The initial time zone comes from `Intl.DateTimeFormat().resolvedOptions().timeZone`; it is the device setting, not a geographic lookup. If the browser reports no time zone, or one it can't use, the page uses UTC. The comparison menu includes all `Intl.supportedValuesOf('timeZone')` identifiers plus fixed offsets UTC−12 through UTC+14, sorted by current offset then name. Modern browsers with `Intl.supportedValuesOf` are required. Browser time zone data may differ in freshness, and future legal changes cannot be predicted.
 
 ## Actual and Comparison
 

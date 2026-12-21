@@ -1,7 +1,7 @@
 'use strict';
 (async()=>{
 const zone=document.querySelector('#zone'),policy=document.querySelector('#clock-policy'),useLocation=document.querySelector('#use-location');
-const browserZone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
+const browserZone=ZoneMath.browserZone();
 const page=document.querySelector('#page'),status=document.querySelector('#location-status');
 let latitude=null,longitude=null,requestId=0;
 for(const item of ZoneMath.list()){
