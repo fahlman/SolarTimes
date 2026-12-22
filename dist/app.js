@@ -108,10 +108,12 @@ const delta=a.times[k]===null||c.times[k]===null?null:c.offsets[k]-a.offsets[k];
 const difference=delta===null?'':`<br>Difference: ${delta===0?'same time':(delta>0?'+':'−')+Math.floor(Math.abs(delta)/60)+'h '+String(Math.abs(delta)%60).padStart(2,'0')+'m'}`;
 tip.innerHTML=`${formattedDate(data[i].date)}<br><span style="color:${colors[k]}">●</span> ${names[k]}<br>Actual: <strong>${displayTime(a,k)}</strong><br>Comparison: <strong>${displayTime(c,k)}</strong>${difference}`;tip.hidden=false;const r=svg.parentElement.getBoundingClientRect();const sx=svg.parentElement.scrollLeft;tip.style.left=Math.max(sx,Math.min(e.clientX-r.left+sx+16,sx+r.width-tip.offsetWidth-8))+'px';tip.style.top=Math.max(0,e.clientY-r.top-tip.offsetHeight-15)+'px';}
 svg.addEventListener('pointermove',inspect);
-svg.addEventListener('pointerdown',inspect);
-// A finger or pen always "leaves" when it lifts, so only a mouse hides the times that way. A touch that turns into
-// a scroll is canceled, and it can start beside the chart, on the pinned time labels.
-svg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')tip.hidden=true;});
+let tapped=false;
+svg.addEventListener('pointerdown',e=>{tapped=true;inspect(e);});
+// A finger leaves the chart as it lifts. A pen does too, or later if it can hover. After a tap, the times stay either way.
+// A mouse, or a pen that only passed over the chart, hides them. A touch that turns into a scroll is canceled, and it can
+// start beside the chart, on the pinned time labels.
+svg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'||!tapped)tip.hidden=true;tapped=false;});
 svg.parentElement.addEventListener('pointercancel',()=>tip.hidden=true);
 function clearDateSelection(){
  if(!data.length)return;

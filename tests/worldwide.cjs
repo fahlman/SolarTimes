@@ -109,11 +109,20 @@ async function ui(mode){
  const chart=elements.chart.listeners,point={clientX:650,clientY:300};
  const cancel=target=>{for(let e=target;e;e=e.parentElement)e.listeners.pointercancel?.({pointerType:'touch'});};
  for(const [pointerType,target] of [['touch',elements.chart],['touch',pinnedAxis],['pen',elements.chart]]){
-  elements.tip.hidden=true;chart.pointerdown(point);chart.pointerleave({pointerType});assert.equal(elements.tip.hidden,false);
+  elements.tip.hidden=true;chart.pointerdown({...point,pointerType,buttons:1});chart.pointerleave({pointerType});assert.equal(elements.tip.hidden,false);
   cancel(target);assert.equal(elements.tip.hidden,true);
  }
- // A departing mouse hides them too.
- chart.pointermove(point);assert.equal(elements.tip.hidden,false);chart.pointerleave({pointerType:'mouse'});assert.equal(elements.tip.hidden,true);
+ // A departing mouse hides them too, even after a click. So does a pen that only hovers and moves off the plot, as onto
+ // the pinned labels, whether or not it tapped on an earlier visit.
+ const visit=(pointerType,tap)=>{
+  const at={...point,pointerType,buttons:0};
+  chart.pointermove(at);assert.equal(elements.tip.hidden,false);if(tap)chart.pointerdown({...at,buttons:1});
+  chart.pointerleave({pointerType,buttons:0});return !elements.tip.hidden;
+ };
+ assert.equal(visit('mouse',false),false);assert.equal(visit('mouse',true),false);
+ assert.equal(visit('pen',false),false);assert.equal(visit('pen',true),true);assert.equal(visit('pen',false),false);
+ // A pen that can hover still does so as it lifts, so moving after a tap keeps the times too.
+ chart.pointerdown({...point,pointerType:'pen',buttons:1});chart.pointermove({...point,pointerType:'pen',buttons:0});chart.pointerleave({pointerType:'pen',buttons:0});assert.equal(elements.tip.hidden,false);
  elements['clear-date'].onclick();
  elements.chart.listeners.pointermove({clientX:650,clientY:300});assert.equal(elements.day.value,'');assert.equal(elements.tip.hidden,false);
  assert.equal(elements.day.value,'');assert.equal(elements.selected.textContent,'—');assert.equal(elements['actual-dst'].indeterminate,true);assert.equal(elements.prev.disabled,true);
