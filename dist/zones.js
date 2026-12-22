@@ -7,10 +7,11 @@ function offset(ms,zone){const p=parts(ms,zone);return (Date.UTC(+p.year,+p.mont
 function dateAt(ms,zone){const p=parts(ms,zone);return `${p.year}-${p.month}-${p.day}`;}
 function utcLabel(minutes){const sign=minutes<0?'−':'+';return `UTC${sign}${String(Math.floor(Math.abs(minutes)/60)).padStart(2,'0')}:${String(Math.abs(minutes)%60).padStart(2,'0')}`;}
 function standardOffset(date,zone){
- // Standard-time comparison uses the lower of nearby seasonal offsets.
+ // Standard-time comparison uses the lower of nearby seasonal offsets. Look half a year each way: the higher one
+ // can last over 10 months, as in Morocco, and the lower one as little as 5 weeks, so look every 30 days.
  // Actual automatic times always use Intl's offset at each event instant.
  const ms=Date.parse(date+'T12:00:00Z');
- return Math.min(...[-120,-60,0,60,120].map(d=>offset(ms+d*86400000,zone)));
+ return Math.min(...Array.from({length:13},(_,i)=>offset(ms+(i-6)*30*86400000,zone)));
 }
 function daylight(date,zone){const ms=Date.parse(date+'T12:00:00Z');const delta=offset(ms,zone)-standardOffset(date,zone);return delta>0&&delta<=120;}
 function list(now=Date.now()){

@@ -30,6 +30,9 @@ assert.deepEqual(Array.from(z.daylightDurations('2026-11-04','America/Denver',39
 assert.deepEqual(Array.from(z.daylightDurations('2026-11-04','America/Denver',39.7392,-104.9903,'daylight')),[16073,21262,49065]);
 assert.deepEqual(Array.from(z.daylightDurations('2026-06-21','UTC',90,0)),[43200,43200,0]);
 assert.deepEqual(Array.from(z.daylightDurations('2026-12-21','UTC',90,0)),[0,0,86400]);
+// Standard time keeps one offset all year, even where the higher one lasts most of it.
+for(const [zone,year,minutes] of [['Africa/Casablanca',2023,0],['America/Santiago',2017,-240],['America/New_York',2026,-300],['Australia/Sydney',2026,600]])
+ for(let ms=Date.UTC(year,0,1);ms<Date.UTC(year+1,0,1);ms+=86400000){const date=new Date(ms).toISOString().slice(0,10);assert.equal(z.standardOffset(date,zone),minutes,`${zone} ${date}`);}
 const wrapped=z.convertYear(actual,'Pacific/Kiritimati');assert(wrapped.some(d=>d.localDates[2]>d.date));
 // Execute the actual UI controller with synthetic geolocation callbacks.
 class Element{
