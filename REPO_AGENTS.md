@@ -8,16 +8,17 @@ No external runtime dependencies, package manager, build step, signing, entitlem
 
 ## Commands
 
+- Tools: Node.js is `$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node`, which isn't on the command path, so use that full path for `node` below. The ChatGPT app installs it for Codex: if it's missing, open that app, start a Codex task, and check the path again. The preview's `python3` is `/usr/bin/python3`, which runs the copy in Xcode; if it fails, check that Xcode is installed and selected (`xcode-select -p`).
 - Build: none; serve dist directly.
 - Preview: `python3 -m http.server 8765 --directory dist`.
 - Syntax checks (requires Node.js): `node --check dist/app.js`, `node --check dist/solar.js` and `node --check dist/zones.js`.
 - Manual check: run the preview and open it on localhost; verify that nothing is shown before location is allowed, the chart, hover times, dates across years including leap day, the worldwide menu, geolocation success/denial/cancellation, local date boundaries and polar gaps.
 - Regression check: `node tests/worldwide.cjs`.
-- Release: no new release or publication authorized by the local import task. Existing Sites identity is retained in .openai/hosting.json for provenance; use the Sites workflow only when publication is requested.
+- Release: the project tags no releases. The page is live at https://ryan.fahlsing.com/solar-times, as a hand-made copy of the four `dist/` files in `public/solar-times/` of `fahlman/ryan.fahlsing.com`. To refresh it, copy the four files from this repository's `main`, put `/solar-times/` in front of the three script paths in the copied `index.html`, and open a pull request there, following that repository's `REPO_AGENTS.md`. Merging that pull request publishes the page, so it needs Ryan's approval. Merging here publishes nothing. Existing Sites identity is retained in .openai/hosting.json for provenance; use the Sites workflow only when publication is requested.
 
 ## Bootstrap status
 
-Project source is an existing finished static site, imported unchanged after the bootstrap commit. A private GitHub repository exists; it has no issues or CI. Ryan's chat request is the project record. Current approved task: request browser geolocation by default, use the device time zone, and support a worldwide menu sorted UTC−12 to UTC+14. Current approved extension: fixed browser settings/solid actual lines and adjustable comparison settings/dashed lines for the same event instants, with two matching readout sections. Current approved change: the product is named Solar Times and shows results only for an allowed browser location, with no stand-in place.
+Project source is an existing finished static site, imported unchanged after the bootstrap commit. The GitHub repository is public; it has no CI. Ryan's chat request is the project record. Current approved task: request browser geolocation by default, use the device time zone, and support a worldwide menu sorted UTC−12 to UTC+14. Current approved extension: fixed browser settings/solid actual lines and adjustable comparison settings/dashed lines for the same event instants, with two matching readout sections. Current approved change: the product is named Solar Times and shows results only for an allowed browser location, with no stand-in place.
 
 ## Ryan's decisions about history and review
 

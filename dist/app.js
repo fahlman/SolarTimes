@@ -1,7 +1,7 @@
 'use strict';
 (async()=>{
 const zone=document.querySelector('#zone'),policy=document.querySelector('#clock-policy'),useLocation=document.querySelector('#use-location');
-const browserZone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
+const {id:browserZone,fallback:zoneFallback}=ZoneMath.browserZone();
 const page=document.querySelector('#page'),status=document.querySelector('#location-status');
 let latitude=null,longitude=null,requestId=0;
 // A browser can put old choices back when someone returns to the page, after this script has read them.
@@ -12,6 +12,7 @@ for(const item of ZoneMath.list()){
  option.textContent=`${ZoneMath.utcLabel(item.offset)} · ${item.id.replaceAll('_',' ')}`;zone.appendChild(option);
 }
 zone.value=browserZone;
+if(zoneFallback)document.querySelector('#solid-lines').textContent='UTC';
 const today=ZoneMath.dateAt(Date.now(),browserZone);
 let chartYear=Math.max(2007,Math.min(2100,Number(today.slice(0,4))));
 // Empty until the browser shares a location; there is no stand-in place.
@@ -78,7 +79,7 @@ function renderDurations(date,prefix,timeZone,clockPolicy){
   document.getElementById(prefix+id).textContent=Math.floor(seconds/3600)+' h '+Math.floor(seconds/60)%60+' m '+seconds%60+' s';
  });
 }
-function select(i,autoDST=true){
+function select(i){
 if(!data.length)return;
 selectionCleared=false;guide.setAttribute('visibility','visible');
 tip.hidden=true;selected=Math.max(0,Math.min(data.length-1,i));const d=data[selected],actual=actualData[selected];selectedDate=d.date;
@@ -142,7 +143,11 @@ document.querySelector('#today').onclick=()=>{
 };
 document.querySelector('#clear-date').onclick=clearDateSelection;
 document.querySelector('#prev').onclick=()=>select(selected-1);document.querySelector('#next').onclick=()=>select(selected+1);
-svg.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();select(selected+(e.key==='ArrowRight'?1:-1))}if(e.key==='Home'){e.preventDefault();select(0)}if(e.key==='End'){e.preventDefault();select(data.length-1)}});
+svg.addEventListener('keydown',e=>{
+ // Combinations such as ⌘← (Back) belong to the browser.
+ if(e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();select(selected+(e.key==='ArrowRight'?1:-1))}if(e.key==='Home'){e.preventDefault();select(0)}if(e.key==='End'){e.preventDefault();select(data.length-1)}
+});
 function updateZone(targetDate){
     if(latitude===null)return;
     if(typeof targetDate!=='string')targetDate=selectedDate;
@@ -150,7 +155,6 @@ function updateZone(targetDate){
     data=ZoneMath.convertYear(actualData,zone.value,clockPolicy);
     renderMonths();dateAxisLabel.textContent=`Date · ${chartYear}`;
     document.querySelector('#download').textContent=`Download all ${data.length} days (CSV) ↗`;
-    if(targetDate.endsWith('-02-29')&&!data.some(d=>d.date===targetDate))targetDate=`${chartYear}-02-28`;
     const nextIndex=data.findIndex(d=>d.date===targetDate);selected=nextIndex>=0?nextIndex:Math.min(selected,data.length-1);
     [...actualPaths,...paths].forEach((path,j)=>{
       const k=j%3,rows=j<3?actualData:data;
@@ -163,9 +167,9 @@ function updateZone(targetDate){
     if(link.dataset.objectUrl)URL.revokeObjectURL(link.dataset.objectUrl);
     link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));link.dataset.objectUrl=link.href;
     link.download=`solar-times-${chartYear}-${zone.value.replaceAll('/','-')}.csv`;
-    if(selectionCleared)clearDateSelection();else select(selected,false);
+    if(selectionCleared)clearDateSelection();else select(selected);
 }
-twelveHour.addEventListener('change',()=>{updateClock();if(selectionCleared)clearDateSelection();else select(selected,false);});
+twelveHour.addEventListener('change',()=>{updateClock();if(selectionCleared)clearDateSelection();else select(selected);});
 zone.addEventListener('change',()=>updateZone());
 policy.addEventListener('change',event=>{clockPolicy=event.target.value;updateZone();});
 // Removes everything computed from a location, so nothing stale stays on the page.
@@ -202,7 +206,7 @@ function requestLocation(){
   if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){failed();return;}
   latitude=lat;longitude=lon;page.dataset.located='yes';
   document.querySelector('#location-name').textContent=`Your location · ${lat.toFixed(6)}°, ${lon.toFixed(6)}°`;
-  status.textContent='Using your coordinates. Time zone starts from your browser setting.';
+  status.textContent='Using your coordinates. '+(zoneFallback?'Your browser’s time zone isn’t available, so Actual times use UTC.':'Time zone starts from your browser setting.');
   updateZone();
  },failed,{timeout:12000,maximumAge:300000,enableHighAccuracy:false});
 }
