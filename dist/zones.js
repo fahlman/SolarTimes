@@ -10,10 +10,12 @@ function standardOffset(date,zone){
  // Standard-time comparison uses the lower of nearby seasonal offsets. Look half a year each way: the higher one
  // can last over 10 months, as in Morocco, and the lower one as little as 5 weeks, so look every 30 days.
  // Actual automatic times always use Intl's offset at each event instant.
- const ms=Date.parse(date+'T12:00:00Z');
- return Math.min(...Array.from({length:13},(_,i)=>offset(ms+(i-6)*30*86400000,zone)));
+ // Daylight saving moves clocks 2 hours at most. A bigger drop is a permanent change, as when Fakaofo skipped
+ // December 30, 2011, and counting it would put events on the wrong day.
+ const ms=Date.parse(date+'T12:00:00Z'),current=offset(ms,zone);
+ return Math.min(...Array.from({length:13},(_,i)=>offset(ms+(i-6)*30*86400000,zone)).filter(nearby=>current-nearby<=120));
 }
-function daylight(date,zone){const ms=Date.parse(date+'T12:00:00Z');const delta=offset(ms,zone)-standardOffset(date,zone);return delta>0&&delta<=120;}
+function daylight(date,zone){return offset(Date.parse(date+'T12:00:00Z'),zone)>standardOffset(date,zone);}
 function list(now=Date.now()){
  const names=new Set(Intl.supportedValuesOf('timeZone'));
  names.add(Intl.DateTimeFormat().resolvedOptions().timeZone);names.add('UTC');
