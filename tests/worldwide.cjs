@@ -45,7 +45,8 @@ async function ui(mode,context){
  elements['use-location'].checked=true;
  elements.chart.createSVGPoint=()=>({x:0,y:0,matrixTransform(){return this}});
  elements.chart.getScreenCTM=()=>({inverse(){return {}}});
- elements.chart.parentElement={getBoundingClientRect:()=>({left:0,top:0,width:1200}),scrollLeft:0,scrollWidth:1200,clientWidth:1200,insertBefore(){}};
+ let pinnedAxis=null;
+ const wrap=elements.chart.parentElement=Object.assign(new Element(),{getBoundingClientRect:()=>({left:0,top:0,width:1200}),scrollLeft:0,scrollWidth:1200,clientWidth:1200,insertBefore(e){pinnedAxis=e;e.parentElement=wrap;}});
  let csvBlob=null;
  let success,failure;
  const ctx={...context,document:{querySelector:s=>elements[s.slice(1)]??new Element(),getElementById:id=>elements[id],createElement:()=>new Element(),createElementNS:()=>new Element()},navigator:{geolocation:{getCurrentPosition:(ok,no)=>{success=ok;failure=no}}},URL:{createObjectURL:blob=>{csvBlob=blob;return 'blob:test';},revokeObjectURL(){}},Blob,console};
@@ -114,6 +115,15 @@ async function ui(mode,context){
  elements.chart.listeners.pointermove({clientX:650,clientY:300});
  assert.equal(elements.day.value,beforeHover);assert.equal(elements.rise.textContent,beforeTime);
  assert.equal(elements.tip.hidden,false);assert(elements.tip.innerHTML.includes('2026'));assert(elements.tip.innerHTML.includes('Actual:'));assert(elements.tip.innerHTML.includes('Comparison:'));
+ // A tap keeps its times after the finger or pen lifts. A later swipe hides them, on the chart or the pinned time labels.
+ const chart=elements.chart.listeners,point={clientX:650,clientY:300};
+ const cancel=target=>{for(let e=target;e;e=e.parentElement)e.listeners.pointercancel?.({pointerType:'touch'});};
+ for(const [pointerType,target] of [['touch',elements.chart],['touch',pinnedAxis],['pen',elements.chart]]){
+  elements.tip.hidden=true;chart.pointerdown(point);chart.pointerleave({pointerType});assert.equal(elements.tip.hidden,false);
+  cancel(target);assert.equal(elements.tip.hidden,true);
+ }
+ // A departing mouse hides them too.
+ chart.pointermove(point);assert.equal(elements.tip.hidden,false);chart.pointerleave({pointerType:'mouse'});assert.equal(elements.tip.hidden,true);
  elements['clear-date'].onclick();
  elements.chart.listeners.pointermove({clientX:650,clientY:300});assert.equal(elements.day.value,'');assert.equal(elements.tip.hidden,false);
  assert.equal(elements.day.value,'');assert.equal(elements.selected.textContent,'—');assert.equal(elements['actual-dst'].indeterminate,true);assert.equal(elements.prev.disabled,true);
