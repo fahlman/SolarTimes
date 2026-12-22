@@ -95,7 +95,6 @@ dots.forEach((dot,j)=>{const k=j%3,row=j<3?actual:d;dot.setAttribute('cx',x(sele
 document.querySelector('#prev').disabled=selected===0;document.querySelector('#next').disabled=selected===data.length-1;
 }
 function dayShift(row,k){
- if(!row.localDates?.[k])return '';
  const shift=Math.round((Date.parse(row.localDates[k])-Date.parse(row.date))/86400000);
  return shift?` (${shift>0?'+':''}${shift} day${Math.abs(shift)===1?'':'s'})`:'';
 }
@@ -151,8 +150,9 @@ svg.addEventListener('keydown',e=>{
 function updateZone(targetDate){
     if(latitude===null)return;
     if(typeof targetDate!=='string')targetDate=selectedDate;
-    actualData=ZoneMath.calculateYear(chartYear,browserZone,latitude,longitude);
-    data=ZoneMath.convertYear(actualData,zone.value,clockPolicy);
+    const days=ZoneMath.calculateYear(chartYear,browserZone,latitude,longitude);
+    actualData=ZoneMath.convertYear(days,browserZone);
+    data=ZoneMath.convertYear(days,zone.value,clockPolicy);
     renderMonths();dateAxisLabel.textContent=`Date · ${chartYear}`;
     document.querySelector('#download').textContent=`Download all ${data.length} days (CSV) ↗`;
     const nextIndex=data.findIndex(d=>d.date===targetDate);selected=nextIndex>=0?nextIndex:Math.min(selected,data.length-1);
