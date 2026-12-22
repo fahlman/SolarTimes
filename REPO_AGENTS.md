@@ -54,7 +54,8 @@ No packages or external runtime dependencies. The page stores no data. CSV is an
 
 ## Releases
 
-- **Website copy.** The page is live at https://ryan.fahlsing.com/solar-times, as a hand-made copy of the four `dist/` files in `public/solar-times/` of `fahlman/ryan.fahlsing.com`. To refresh it, copy the four files from this repository's `main`, put `/solar-times/` in front of the three script paths in the copied `index.html`, and open a pull request there, following that repository's `REPO_AGENTS.md`. Merging that pull request publishes the page, so it needs Ryan's approval. This path has no switch here.
+- **Approval.** No release process is approved. Each publication needs Ryan's own approval.
+- **Website copy.** The page is live at https://ryan.fahlsing.com/solar-times, as a hand-made copy of the four `dist/` files in `public/solar-times/` of `fahlman/ryan.fahlsing.com`. To refresh it, copy the four files from this repository's `main`, put `/solar-times/` in front of the three script paths in the copied `index.html`, and open a pull request there, following that repository's `REPO_AGENTS.md`. Merging that pull request publishes the page. This path has no switch here.
 - **Sites.** The existing Sites identity is kept in `.openai/hosting.json` for provenance. Use the Sites workflow only when publication is requested. This path has no switch here.
 - Merging here publishes nothing. The project tags no releases, so it has no tag style.
 
