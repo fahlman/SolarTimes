@@ -4,9 +4,6 @@ const zone=document.querySelector('#zone'),policy=document.querySelector('#clock
 const {id:browserZone,fallback:zoneFallback}=ZoneMath.browserZone();
 const page=document.querySelector('#page'),status=document.querySelector('#location-status');
 let latitude=null,longitude=null,requestId=0;
-// A browser can put old choices back when someone returns to the page, after this script has read them.
-// Every visit starts fresh, so ask it not to keep them.
-for(const control of document.querySelectorAll('input,select'))control.autocomplete='off';
 for(const item of ZoneMath.list()){
  const option=document.createElement('option');option.value=item.id;
  option.textContent=`${ZoneMath.utcLabel(item.offset)} · ${item.id.replaceAll('_',' ')}`;zone.appendChild(option);

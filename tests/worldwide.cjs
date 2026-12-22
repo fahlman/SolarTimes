@@ -48,11 +48,9 @@ async function ui(mode,context){
  elements.chart.parentElement={getBoundingClientRect:()=>({left:0,top:0,width:1200}),scrollLeft:0,scrollWidth:1200,clientWidth:1200,insertBefore(){}};
  let csvBlob=null;
  let success,failure;
- const ctx={...context,document:{querySelector:s=>elements[s.slice(1)]??new Element(),getElementById:id=>elements[id],querySelectorAll:()=>[elements['use-location'],elements['clock-12'],elements.zone,elements.day],createElement:()=>new Element(),createElementNS:()=>new Element()},navigator:{geolocation:{getCurrentPosition:(ok,no)=>{success=ok;failure=no}}},URL:{createObjectURL:blob=>{csvBlob=blob;return 'blob:test';},revokeObjectURL(){}},Blob,console};
+ const ctx={...context,document:{querySelector:s=>elements[s.slice(1)]??new Element(),getElementById:id=>elements[id],createElement:()=>new Element(),createElementNS:()=>new Element()},navigator:{geolocation:{getCurrentPosition:(ok,no)=>{success=ok;failure=no}}},URL:{createObjectURL:blob=>{csvBlob=blob;return 'blob:test';},revokeObjectURL(){}},Blob,console};
  vm.createContext(ctx);vm.runInContext(fs.readFileSync('dist/app.js','utf8'),ctx);await new Promise(setImmediate);
  assert(success);
- // The browser is asked not to bring back choices the page wouldn't know about.
- for(const id of ['use-location','clock-12','zone','day'])assert.equal(elements[id].autocomplete,'off',id);
  const resultIds=['selected','rise','noon','set','actual-rise','actual-noon','actual-set','before-noon','after-noon','night','actual-before-noon','actual-after-noon','actual-night'];
  const chartPaths=()=>elements.chart.children.filter(e=>e.attrs.style&&/stroke:/.test(e.attrs.style)&&e.attrs.fill==='none');
  function assertAskingForLocation(){
@@ -134,6 +132,9 @@ const html=fs.readFileSync('dist/index.html','utf8');
 assert(html.includes('<div class="settings" hidden>'));assert(html.includes('<span id="solid-lines">'));
 assert(/JavaScript/.test(html.match(/id="location-status"[^>]*>([^<]*)/)[1]));
 assert(html.includes('prefers-color-scheme:dark'));
+// A browser can put old choices back after the script has read them. Firefox decides that as it reads each control,
+// before any script runs, so the page itself asks for a fresh start.
+for(const control of html.match(/<(?:input|select)\b[^>]*>/g))assert(control.includes(' autocomplete="off"'),control);
 // Small text stays readable on its background (WCAG AA, 4.5:1) in light and dark.
 const luminance=hex=>hex.match(/[0-9a-f]{2}/g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
 const contrast=(a,b)=>{const [dim,bright]=[luminance(a),luminance(b)].sort((x,y)=>x-y);return (bright+.05)/(dim+.05);};
