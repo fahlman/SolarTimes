@@ -125,7 +125,8 @@ function applyDateInput(){
  // Safari's native Today/Clear actions must be handled immediately on input,
  // as well as change; an empty date is a valid cleared selection.
  // A half-typed date also reads as empty, but isn't cleared: leave it alone until it is finished.
- if(!target){if(!input.validity.badInput)clearDateSelection();return;}
+ // Already cleared, there's nothing to do, and clearing again would hide the times a tap on the chart just showed.
+ if(!target){if(!selectionCleared&&!input.validity.badInput)clearDateSelection();return;}
  const year=Number(target.slice(0,4));
  if(!input.validity.valid||!/^\d{4}-\d{2}-\d{2}$/.test(target)||year<2007||year>2100)return;
  if(!selectionCleared&&target===data[selected].date)return;
