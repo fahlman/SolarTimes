@@ -12,20 +12,23 @@ for(const [zone,lat,lon,date,polar] of [
  ['Etc/GMT+12',39.7392,-104.9903,'2026-12-31',false],
  ['Europe/Oslo',69.6492,18.9553,'2026-06-21',true],
  ['Antarctica/McMurdo',-77.85,166.67,'2026-12-21',true]]){
- const a=z.calculateYear(2026,zone,lat,lon),d=a.find(x=>x.date===date);
+ const a=z.convertYear(z.calculateYear(2026,zone,lat,lon),zone),d=a.find(x=>x.date===date);
  assert.equal(a.length,365);assert(d.times[1]);assert.equal(d.times[0]===null,polar);assert.equal(d.times[2]===null,polar);
  if(!polar)assert(d.times.every(Boolean));
+ for(const row of a)assert(row.localDates.every(local=>local===null||local===row.date),`${zone} ${row.date}`);
 }
 assert.equal(z.calculateYear(2028,'UTC',0,0).length,366);
-const actual=z.calculateYear(2026,'America/Denver',39.7392,-104.9903);
-const comparison=z.convertYear(actual,'Pacific/Honolulu');
+// In a Reykjavik summer, sunset slips past midnight: one date has none, and another has two and keeps the first.
+const iceland=new Map(z.convertYear(z.calculateYear(2026,'Atlantic/Reykjavik',64.1466,-21.9426),'Atlantic/Reykjavik').map(d=>[d.date,d.times[2]]));
+assert.equal(iceland.get('2026-06-17'),null);assert(iceland.get('2026-06-28').startsWith('00:'));assert(iceland.get('2026-06-29').startsWith('23:'));
+const days=z.calculateYear(2026,'America/Denver',39.7392,-104.9903),actual=z.convertYear(days,'America/Denver');
+const comparison=z.convertYear(days,'Pacific/Honolulu');
 const day=actual.findIndex(d=>d.date==='2026-07-15');
 assert.equal(actual[day].offsets[1],-360);assert.equal(comparison[day].offsets[1],-600);
 assert.deepEqual(comparison[day].instants,actual[day].instants);
-assert.equal(z.convertYear(actual,'America/Denver','standard')[day].offsets[1],-420);
-assert.deepEqual(z.convertYear(actual,'America/Denver')[day].times,actual[day].times);
-assert.equal(z.convertYear(actual,'America/Denver','daylight')[0].offsets[1],-360);
-assert.equal(z.convertYear(actual,'America/Denver','daylight')[day].offsets[1],-360);
+assert.equal(z.convertYear(days,'America/Denver','standard')[day].offsets[1],-420);
+assert.equal(z.convertYear(days,'America/Denver','daylight')[0].offsets[1],-360);
+assert.equal(z.convertYear(days,'America/Denver','daylight')[day].offsets[1],-360);
 assert.deepEqual(Array.from(z.daylightDurations('2026-11-04','America/Denver',39.7392,-104.9903)),[19673,17662,49065]);
 assert.deepEqual(Array.from(z.daylightDurations('2026-11-04','America/Denver',39.7392,-104.9903,'daylight')),[16073,21262,49065]);
 assert.deepEqual(Array.from(z.daylightDurations('2026-06-21','UTC',90,0)),[43200,43200,0]);
