@@ -27,16 +27,21 @@ Plain HTML, CSS and JavaScript that the browser runs as written. No compiler, bu
 
 ## Checks
 
-Which checks each kind of change needs, under the shared `AGENTS.md` §4. The commands are above.
+Which checks each kind of change needs, under the shared `AGENTS.md` §4. A change of more than one kind needs the checks for each. The manual check is the one under [Commands](#commands): do only the parts the change could affect.
 
 | Change | Checks |
 | --- | --- |
-| `dist/app.js`, `dist/solar.js` or `dist/zones.js` | The syntax check of each file changed, the regression check, and the parts of the manual check the change could affect |
-| `dist/index.html` | The regression check, which reads the page's markup, and the parts of the manual check the change could affect |
-| `tests/worldwide.cjs` | The regression check |
-| Documentation only, such as `README.md` or this file | No script checks it. Read the changed text against the code, command or setting it describes, and check that changed links work |
+| **Documents:** `README.md`, this file, `LICENSE` | No script checks these. Read the changed text against the code, command or setting it describes, and check that changed links work |
+| **Settings and toolchain:** Node.js or its path | `node --check dist/app.js`, `node --check dist/solar.js`, `node --check dist/zones.js` and `node tests/worldwide.cjs`, with the new Node.js |
+| **Settings and toolchain:** the preview's `python3` | `python3 -m http.server 8765 --directory dist`, and the page opens |
+| **Settings and toolchain:** `.gitignore`, `.openai/hosting.json` | No script checks these, and the page doesn't use them. Read the change |
+| **Source:** `dist/solar.js`, `dist/zones.js` | `node --check` on each file changed, `node tests/worldwide.cjs`, and the manual check |
+| **Source:** `tests/worldwide.cjs` | `node tests/worldwide.cjs` |
+| **Interface:** `dist/app.js` | `node --check dist/app.js`, `node tests/worldwide.cjs`, and the manual check |
+| **Interface:** `dist/index.html` | `node tests/worldwide.cjs`, which reads the page's markup, and the manual check |
+| **Release** | This repository has no release check of its own. The website copy is a change to `fahlman/ryan.fahlsing.com` and needs that repository's checks. [Releases](#releases) says who approves it |
 
-GitHub runs none of these: the repository has no CI. Nothing runs on commit or push either.
+**What runs automatically:** none of these. The repository has no GitHub workflows and no commit or push hooks. GitHub's own secret scanning checks each push.
 
 ## Modules
 
