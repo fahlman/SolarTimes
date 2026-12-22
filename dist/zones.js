@@ -7,12 +7,16 @@ function offset(ms,zone){const p=parts(ms,zone);return (Date.UTC(+p.year,+p.mont
 function dateAt(ms,zone){const p=parts(ms,zone);return `${p.year}-${p.month}-${p.day}`;}
 function utcLabel(minutes){const sign=minutes<0?'−':'+';return `UTC${sign}${String(Math.floor(Math.abs(minutes)/60)).padStart(2,'0')}:${String(Math.abs(minutes)%60).padStart(2,'0')}`;}
 function standardOffset(date,zone){
+ return standardOffsetAt(Date.parse(date+'T12:00:00Z'),zone);
+}
+function standardOffsetAt(ms,zone){
  // Standard-time comparison uses the lower of nearby seasonal offsets. Look half a year each way: the higher one
  // can last over 10 months, as in Morocco, and the lower one as little as 5 weeks, so look every 30 days.
  // Actual automatic times always use Intl's offset at each event instant.
  // Daylight saving moves clocks 2 hours at most. A bigger drop is a permanent change, as when Fakaofo skipped
- // December 30, 2011, and counting it would put events on the wrong day.
- const ms=Date.parse(date+'T12:00:00Z'),current=offset(ms,zone);
+ // December 30, 2011, and counting it would put events on the wrong day. For the same reason, look from the event's
+ // own moment: on the day of such a change, the rest of that day can have another offset.
+ const current=offset(ms,zone);
  return Math.min(...Array.from({length:13},(_,i)=>offset(ms+(i-6)*30*86400000,zone)).filter(nearby=>current-nearby<=120));
 }
 function daylight(date,zone){return offset(Date.parse(date+'T12:00:00Z'),zone)>standardOffset(date,zone);}
@@ -43,7 +47,7 @@ function calculateYear(year,zone,latitude,longitude,standardOnly=false){
  return result;
 }
 function comparisonOffset(ms,zone,policy){
- return policy==='seasonal'?offset(ms,zone):standardOffset(dateAt(ms,zone),zone)+(policy==='daylight'?60:0);
+ return policy==='seasonal'?offset(ms,zone):standardOffsetAt(ms,zone)+(policy==='daylight'?60:0);
 }
 function daylightDurations(date,zone,latitude,longitude,policy='seasonal'){
  const dayLength=86400000;
