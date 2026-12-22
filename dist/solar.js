@@ -28,12 +28,20 @@ function solarTimesUTC(date,latitude,longitude){
  function transit(sampleJD,rising){
   const p=solarPosition(sampleJD),lat=rad(latitude),dec=rad(p.declination);
   const cosine=(horizonCosine-Math.sin(lat)*Math.sin(dec))/(Math.cos(lat)*Math.cos(dec));
-  if(cosine < -1 || cosine > 1)return null;
-  const angle=deg(Math.acos(cosine))*(rising?1:-1);
-  return 720-4*(longitude+angle)-p.equation;
+  // Where the sun doesn't cross the horizon, this is when it comes closest: solar noon, or midnight on that side of it.
+  const angle=deg(Math.acos(Math.max(-1,Math.min(1,cosine))))*(rising?1:-1);
+  return {minutes:720-4*(longitude+angle)-p.equation,crosses:Math.abs(cosine)<=1};
  }
- // Re-evaluate the solar position at each estimated event time.
- function event(rising){const first=transit(jd,rising);return first===null?null:transit(jd+first/1440,rising);}
+ // Re-evaluate the solar position at each estimated event time. The first estimate, from midnight UTC, can't rule an
+ // event out: near the start and end of polar day or night, the sun may only cross from its position hours later.
+ function event(rising){
+  let estimate=transit(jd,rising);
+  for(let i=0;i<4;i++){
+   estimate=transit(jd+estimate.minutes/1440,rising);
+   if(estimate.crosses)return estimate.minutes;
+  }
+  return null;
+ }
  let noon=720-4*longitude-solarPosition(jd-longitude/360).equation;
  for(let i=0;i<2;i++)noon=720-4*longitude-solarPosition(jd+noon/1440).equation;
  return [event(true),noon,event(false)];
