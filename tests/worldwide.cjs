@@ -100,6 +100,9 @@ async function ui(mode){
  const fixedActual=elements['actual-noon'].textContent;
  elements.day.value='2026-07-15';elements.day.listeners.change();
  assert.notEqual(elements['actual-noon'].textContent,'—');assert.equal(elements['actual-dst'].checked,z.daylight(elements.day.value,elements['actual-zone'].value));
+ // Browser shortcuts such as ⌘← are left alone.
+ for(const held of ['metaKey','ctrlKey','altKey'])elements.chart.listeners.keydown({key:'ArrowLeft',[held]:true,preventDefault(){assert.fail(held);}});
+ assert.equal(elements.day.value,'2026-07-15');
  const beforeHover=elements.day.value,beforeTime=elements.rise.textContent;
  elements.chart.listeners.pointermove({clientX:650,clientY:300});
  assert.equal(elements.day.value,beforeHover);assert.equal(elements.rise.textContent,beforeTime);

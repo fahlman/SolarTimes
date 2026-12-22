@@ -139,7 +139,11 @@ document.querySelector('#today').onclick=()=>{
 };
 document.querySelector('#clear-date').onclick=clearDateSelection;
 document.querySelector('#prev').onclick=()=>select(selected-1);document.querySelector('#next').onclick=()=>select(selected+1);
-svg.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();select(selected+(e.key==='ArrowRight'?1:-1))}if(e.key==='Home'){e.preventDefault();select(0)}if(e.key==='End'){e.preventDefault();select(data.length-1)}});
+svg.addEventListener('keydown',e=>{
+ // Combinations such as ⌘← (Back) belong to the browser.
+ if(e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();select(selected+(e.key==='ArrowRight'?1:-1))}if(e.key==='Home'){e.preventDefault();select(0)}if(e.key==='End'){e.preventDefault();select(data.length-1)}
+});
 function updateZone(targetDate){
     if(latitude===null)return;
     if(typeof targetDate!=='string')targetDate=selectedDate;
