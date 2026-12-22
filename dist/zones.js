@@ -6,6 +6,12 @@ function parts(ms,zone){return Object.fromEntries(formatter(zone).formatToParts(
 function offset(ms,zone){const p=parts(ms,zone);return (Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second)-Math.floor(ms/1000)*1000)/60000;}
 function dateAt(ms,zone){const p=parts(ms,zone);return `${p.year}-${p.month}-${p.day}`;}
 function utcLabel(minutes){const sign=minutes<0?'−':'+';return `UTC${sign}${String(Math.floor(Math.abs(minutes)/60)).padStart(2,'0')}:${String(Math.abs(minutes)%60).padStart(2,'0')}`;}
+function browserZone(){
+ // Some devices report a zone Intl itself rejects, such as Etc/Unknown, or none. The page says when it falls back.
+ const id=Intl.DateTimeFormat().resolvedOptions().timeZone;
+ try{if(id){formatter(id);return {id,fallback:false};}}catch{}
+ return {id:'UTC',fallback:true};
+}
 function standardOffset(date,zone){
  // Standard-time comparison uses the lower of nearby seasonal offsets.
  // Actual automatic times always use Intl's offset at each event instant.
@@ -13,15 +19,9 @@ function standardOffset(date,zone){
  return Math.min(...[-120,-60,0,60,120].map(d=>offset(ms+d*86400000,zone)));
 }
 function daylight(date,zone){const ms=Date.parse(date+'T12:00:00Z');const delta=offset(ms,zone)-standardOffset(date,zone);return delta>0&&delta<=120;}
-function browserZone(){
- // Some devices report a zone Intl itself rejects, such as Etc/Unknown, or none.
- const zone=Intl.DateTimeFormat().resolvedOptions().timeZone;
- try{if(zone){formatter(zone);return zone;}}catch{}
- return 'UTC';
-}
 function list(now=Date.now()){
  const names=new Set(Intl.supportedValuesOf('timeZone'));
- names.add(browserZone());names.add('UTC');
+ names.add(browserZone().id);names.add('UTC');
  for(let i=-12;i<=14;i++)names.add(i===0?'Etc/GMT':`Etc/GMT${i<0?'+':'-'}${Math.abs(i)}`);
  return [...names].map(id=>({id,offset:offset(now,id)})).sort((a,b)=>a.offset-b.offset||a.id.localeCompare(b.id));
 }

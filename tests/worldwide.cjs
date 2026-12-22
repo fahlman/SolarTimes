@@ -4,8 +4,7 @@ function load(intl){
  for(const f of ['solar.js','zones.js'])vm.runInContext(fs.readFileSync('dist/'+f,'utf8'),context);
  return context;
 }
-const context=load(Intl),z=context.ZoneMath,deviceZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
-assert.equal(z.browserZone(),deviceZone);
+const context=load(Intl),z=context.ZoneMath;
 assert.equal(z.offset(Date.parse('2026-07-01T12:00Z'),'Asia/Kathmandu'),345);
 assert.equal(z.offset(Date.parse('2026-01-01T12:00Z'),'Australia/Adelaide'),630);
 assert.equal(z.offset(Date.parse('2026-07-01T12:00Z'),'Australia/Adelaide'),570);
@@ -40,8 +39,9 @@ class Element{
  constructor(){this.value='';this.checked=false;this.children=[];this.dataset={};this.listeners={};this.validity={valid:true};this.attrs={};this.style={};this.offsetWidth=180;this.offsetHeight=70;}
  setAttribute(k,v){this.attrs[k]=v}appendChild(e){this.children.push(e)}replaceChildren(){this.children=[]}addEventListener(k,fn){this.listeners[k]=fn}removeAttribute(k){delete this[k];delete this.attrs[k]}
 }
-async function ui(mode,context,browserZone){
- const elements={};for(const id of ['before-noon','after-noon','night','actual-before-noon','actual-after-noon','actual-night','actual-zone','actual-dst','actual-rise','actual-noon','actual-set','today','clear-date','clock-12','zone','clock-policy','use-location','chart','tip','day','selected','rise','noon','set','prev','next','download','location-name','location-status','page'])elements[id]=new Element();
+async function ui(mode,context){
+ const {id:browserZone,fallback}=context.ZoneMath.browserZone();
+ const elements={};for(const id of ['before-noon','after-noon','night','actual-before-noon','actual-after-noon','actual-night','actual-zone','actual-dst','actual-rise','actual-noon','actual-set','today','clear-date','clock-12','zone','clock-policy','use-location','chart','tip','day','selected','rise','noon','set','prev','next','download','location-name','location-status','solid-lines','page'])elements[id]=new Element();
  elements['use-location'].checked=true;
  elements.chart.createSVGPoint=()=>({x:0,y:0,matrixTransform(){return this}});
  elements.chart.getScreenCTM=()=>({inverse(){return {}}});
@@ -79,6 +79,9 @@ async function ui(mode,context,browserZone){
  toggle(false);assertAskingForLocation();
  toggle(true);assertAskingForLocation();locate();
  assert.equal(elements['actual-zone'].value,browserZone);assert.equal(elements.zone.value,browserZone);
+ // The page says so when it can't use the browser's zone, and only then.
+ assert.equal(/browser setting/.test(elements['location-status'].textContent),!fallback);assert.equal(/UTC/.test(elements['location-status'].textContent),fallback);
+ assert.equal(elements['solid-lines'].textContent,fallback?'UTC':undefined);
  for(const id of ['rise','noon','set'])assert.equal(elements[id].textContent,elements['actual-'+id].textContent);
  assert(!/AM|PM/.test(elements.rise.textContent));
  assert(elements.chart.children.some(e=>e.textContent==='00:00'));
@@ -123,24 +126,25 @@ async function ui(mode,context,browserZone){
 }
 // Every block the page hides until it has a location.
 const html=fs.readFileSync('dist/index.html','utf8');
-assert(html.includes('<div class="settings" hidden>'));
+assert(html.includes('<div class="settings" hidden>'));assert(html.includes('<span id="solid-lines">'));
 assert(/JavaScript/.test(html.match(/id="location-status"[^>]*>([^<]*)/)[1]));
 assert(html.includes('prefers-color-scheme:dark'));
 for(const name of ['toolbar','chart-wrap','date-controls','selected-date','comparison-panels','hint'])assert(html.includes(`class="${name} needs-location"`),name);
 assert(html.includes('<a id="download" class="needs-location" download>'));
 // A device can report no zone, or one Intl rejects: the page still loads, on UTC.
-function reporting(timeZone){
+function reporting(timeZone,usable){
  return {supportedValuesOf:key=>Intl.supportedValuesOf(key),DateTimeFormat:function(locale,options){
-  if(options&&options.timeZone===timeZone)throw new RangeError('Invalid time zone specified: '+timeZone);
+  if(!usable&&options&&options.timeZone===timeZone)throw new RangeError('Invalid time zone specified: '+timeZone);
   return options?new Intl.DateTimeFormat(locale,options):{resolvedOptions:()=>({timeZone})};
  }};
 }
 (async()=>{
- for(const mode of ['success','denied','race'])await ui(mode,context,deviceZone);
- for(const reported of ['Etc/Unknown',undefined]){
-  const unusable=load(reporting(reported));
-  assert.equal(unusable.ZoneMath.browserZone(),'UTC');assert(unusable.ZoneMath.list().every(item=>item.id&&item.id!==reported));
-  await ui('success',unusable,'UTC');
+ for(const mode of ['success','denied','race'])await ui(mode,context);
+ for(const [reported,usable] of [['Asia/Tokyo',true],['UTC',true],['Etc/Unknown',false],[undefined,false]]){
+  const device=load(reporting(reported,usable)),found=device.ZoneMath.browserZone();
+  assert.equal(found.id,usable?reported:'UTC');assert.equal(found.fallback,!usable);
+  assert(device.ZoneMath.list().every(item=>item.id&&(usable||item.id!==reported)));
+  await ui('success',device);
  }
  console.log('PASS: worldwide offsets, sorted zones, local dates, polar gaps, leap years, geolocation success/denial/cancellation, date changes, and unusable device time zones.');
 })();
