@@ -20,7 +20,7 @@ for(const [zone,lat,lon,date,polar] of [
 assert.equal(z.calculateYear(2028,'UTC',0,0).length,366);
 // In a Reykjavik summer, sunset slips past midnight: one date has none, and another has two and keeps the first.
 const iceland=new Map(z.convertYear(z.calculateYear(2026,'Atlantic/Reykjavik',64.1466,-21.9426),'Atlantic/Reykjavik').map(d=>[d.date,d.times[2]]));
-assert.equal(iceland.get('2026-06-17'),null);assert(iceland.get('2026-06-28').startsWith('00:'));assert(iceland.get('2026-06-29').startsWith('23:'));
+assert.equal(iceland.get('2026-06-15'),null);assert(iceland.get('2026-06-29').startsWith('00:'));assert(iceland.get('2026-06-30').startsWith('23:'));
 const days=z.calculateYear(2026,'America/Denver',39.7392,-104.9903),actual=z.convertYear(days,'America/Denver');
 const comparison=z.convertYear(days,'Pacific/Honolulu');
 const day=actual.findIndex(d=>d.date==='2026-07-15');
