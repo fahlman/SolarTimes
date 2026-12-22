@@ -135,7 +135,12 @@ function applyDateInput(){
 input.addEventListener('input',applyDateInput);
 input.addEventListener('change',applyDateInput);
 // Emptying the field part by part sends no event once the last part goes, so look again on leaving it.
-input.addEventListener('blur',applyDateInput);
+input.addEventListener('blur',()=>{
+ applyDateInput();
+ // A date left unfinished, or outside the years allowed, goes back to the one on show.
+ // Switching windows also sends blur, but the field keeps the focus: leave what's typed.
+ if(data.length&&document.activeElement!==input)input.value=selectionCleared?'':data[selected].date;
+});
 document.querySelector('#today').onclick=()=>{
  if(!data.length)return;
  input.value=ZoneMath.dateAt(Date.now(),browserZone);applyDateInput();

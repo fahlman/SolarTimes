@@ -90,9 +90,13 @@ async function ui(mode){
  assert(!/AM|PM/.test(elements.rise.textContent));
  elements.zone.value='America/New_York';elements.zone.listeners.change();
  elements.day.value='2026-01-15';elements.day.listeners.change();
- // A half-typed date reads as empty; it must not clear the selection.
+ // A half-typed date reads as empty; it must not clear the selection. Leaving the field shows the selected date again.
  elements.day.value='';elements.day.validity={valid:false,badInput:true};elements.day.listeners.input();
- assert(elements.selected.textContent.includes('2026'));elements.day.validity={valid:true,badInput:false};elements.day.listeners.blur();assert.equal(elements.selected.textContent,'—');
+ ctx.document.activeElement=elements.day;elements.day.listeners.blur();assert.equal(elements.day.value,'','switching windows');
+ ctx.document.activeElement=null;elements.day.listeners.blur();assert.equal(elements.day.value,'2026-01-15');assert.equal(elements.selected.textContent,'January 15, 2026');
+ elements.day.value='';elements.day.validity={valid:true,badInput:false};elements.day.listeners.blur();assert.equal(elements.selected.textContent,'—');
+ // After Clear there is no date to show again.
+ elements.day.validity={valid:false,badInput:true};elements.day.listeners.blur();assert.equal(elements.day.value,'');assert.equal(elements.selected.textContent,'—');elements.day.validity={valid:true,badInput:false};
  elements.day.value='2026-01-15';elements.day.listeners.change();
  const actualBefore=elements['actual-noon'].textContent,actualZone=elements['actual-zone'].value;
  elements.zone.value='America/Phoenix';elements.zone.listeners.change();
