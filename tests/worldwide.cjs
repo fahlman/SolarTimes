@@ -159,6 +159,9 @@ const html=fs.readFileSync('dist/index.html','utf8');
 assert(html.includes('<div class="settings" hidden>'));assert(html.includes('<span id="solid-lines">'));
 assert(/JavaScript/.test(html.match(/id="location-status"[^>]*>([^<]*)/)[1]));
 assert(html.includes('prefers-color-scheme:dark'));
+// A browser can put old choices back after the script has read them. Firefox decides that as it reads each control,
+// before any script runs, so the page itself asks for a fresh start.
+for(const control of html.match(/<(?:input|select)\b[^>]*>/g))assert(control.includes(' autocomplete="off"'),control);
 // Small text stays readable on its background (WCAG AA, 4.5:1) in light and dark.
 const luminance=hex=>hex.match(/[0-9a-f]{2}/g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
 const contrast=(a,b)=>{const [dim,bright]=[luminance(a),luminance(b)].sort((x,y)=>x-y);return (bright+.05)/(dim+.05);};
