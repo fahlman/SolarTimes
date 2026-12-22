@@ -208,6 +208,14 @@ function requestLocation(){
  },failed,{timeout:12000,maximumAge:300000,enableHighAccuracy:false});
 }
 useLocation.addEventListener('change',requestLocation);
+// Going back can bring the page back from memory just as it was left, times and all, except that the browser resets
+// controls that ask for a fresh start. So stop asking when the page is kept. Putting them back afterward isn't safe:
+// Safari resets them after pageshow.
+const askForFreshStart=ask=>document.querySelectorAll('input,select').forEach(control=>control.autocomplete=ask?'off':'on');
+addEventListener('pagehide',e=>{if(e.persisted)askForFreshStart(false);});
+// Ask again once the page is back. Otherwise Firefox saves these settings, and can bring them back without the times to
+// match when it restores its tabs.
+addEventListener('pageshow',e=>{if(e.persisted)askForFreshStart(true);});
 document.querySelector('.settings').hidden=false;
 requestLocation();
 })().catch(e=>{document.querySelector('#location-status').textContent='The chart could not load. Please refresh to try again.';console.error(e)});
