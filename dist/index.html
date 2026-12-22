@@ -32,6 +32,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,svg:focus-visible{
 svg{display:block;width:100%;height:auto;min-height:380px;touch-action:pan-y}
 .readout{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;background:#f8fafc;border-top:1px solid #e8edf3;padding:18px 24px}
 .label{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#637385;margin-bottom:6px}
+.label:lang(de),.label:lang(nl){hyphens:auto;overflow-wrap:anywhere}
 .value{font-size:15px;font-weight:600;letter-spacing:-.02em}
 .hint{font-size:12px;color:#657181;margin:14px 4px}
 .footer{display:flex;justify-content:space-between;gap:20px;font-size:11px;color:#66717f;line-height:1.6;margin-top:22px}
@@ -117,7 +118,7 @@ a{color:#365e91}
     </div>
    </div>
    <div class="chart-wrap needs-location">
-    <svg id="chart" viewBox="0 0 1200 700" tabindex="0" role="img" aria-label="Solar times, midnight at the top and 23:59 at the bottom. Hover a line to inspect a day, or use left and right arrow keys."></svg>
+    <svg id="chart" viewBox="0 0 1200 700" tabindex="0" role="img"></svg>
     <div class="tip" id="tip" hidden></div>
    </div>
    <div class="settings" hidden>
@@ -178,10 +179,11 @@ a{color:#365e91}
   </section>
   <p class="hint needs-location">Hover over any line to see its time. Move across the chart to explore every day of the selected year. You can also tap, pick a date, or focus the chart and use ← / →.</p>
   <div class="footer">
-   <span>Coordinates stay in your browser. Solid lines use <span id="solid-lines">your browser time zone and its actual rules</span>. Dashed lines show the same solar events using the comparison settings. Durations use midnight to midnight for the selected date in each section’s clock, split at 12:00 p.m. Night is time below the sunrise and sunset horizon. Chart dates belong to the actual time zone; comparison times may fall on the previous or following day. Time zone rules come from your browser; the menu is sorted by current UTC offset. Supported years: 2007–2100. Future dates assume currently known time zone rules continue. Missing polar sunrise or sunset is shown as —. Permanent daylight saving time models one hour ahead of the standard offset throughout the year.<br>Calculated directly in your browser using <a href="https://gml.noaa.gov/grad/solcalc/calcdetails.html" target="_blank" rel="noopener">NOAA / Meeus solar equations</a>, standard refraction and an unobstructed horizon. No stored daily data or external data requests. Times are estimates, displayed to the second.</span>
-   <a id="download" class="needs-location" download>Download year (CSV) ↗</a>
+   <span>Coordinates stay in your browser. <span id="solid-lines">Solid lines use your browser time zone and its actual rules. </span>Dashed lines show the same solar events using the comparison settings. Durations use midnight to midnight for the selected date in each section’s clock, split at 12:00 p.m. Night is time below the sunrise and sunset horizon. Chart dates belong to the actual time zone; comparison times may fall on the previous or following day. Time zone rules come from your browser; the menu is sorted by current UTC offset. Supported years: 2007–2100. Future dates assume currently known time zone rules continue. Missing polar sunrise or sunset is shown as —. Permanent daylight saving time models one hour ahead of the standard offset throughout the year.<br><span id="method">Calculated directly in your browser using <a href="https://gml.noaa.gov/grad/solcalc/calcdetails.html" target="_blank" rel="noopener">NOAA / Meeus solar equations</a>, standard refraction and an unobstructed horizon. No stored daily data or external data requests. Times are estimates, displayed to the second.</span></span>
+   <a id="download" class="needs-location" download></a>
   </div>
  </main>
+ <script src="words.js"></script>
  <script src="solar.js"></script>
  <script src="zones.js"></script>
  <script src="app.js"></script>

@@ -2,7 +2,7 @@
 
 ## Approved purpose and scope
 
-Ryan requested a new local repository under ~/Developer containing the existing web chart files. Product: Solar Times. Repository/project: SolarTimes. Type: static browser web tool, not a native Mac app. Modules/targets: no compiler modules or native targets; dist/app.js owns the interface, dist/solar.js owns solar calculations, dist/zones.js owns time zone conversion, and dist/index.html owns markup and styles. The interface depends on SolarMath; calculations do not depend on the interface.
+Ryan requested a new local repository under ~/Developer containing the existing web chart files. Product: Solar Times. Repository/project: SolarTimes. Type: static browser web tool, not a native Mac app. Modules/targets: no compiler modules or native targets; dist/app.js owns the interface, dist/solar.js owns solar calculations, dist/zones.js owns time zone conversion, dist/words.js owns the translations and the choice of language, and dist/index.html owns markup and styles. The interface depends on SolarMath; calculations do not depend on the interface.
 
 No external runtime dependencies, package manager, build step, signing, entitlements, or durable application data storage. Swift/Xcode settings do not apply. CSV is an optional generated export, never an input.
 
@@ -11,10 +11,10 @@ No external runtime dependencies, package manager, build step, signing, entitlem
 - Tools: Node.js is `$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node`, which isn't on the command path, so use that full path for `node` below. The ChatGPT app installs it for Codex: if it's missing, open that app, start a Codex task, and check the path again. The preview's `python3` is `/usr/bin/python3`, which runs the copy in Xcode; if it fails, check that Xcode is installed and selected (`xcode-select -p`).
 - Build: none; serve dist directly.
 - Preview: `python3 -m http.server 8765 --directory dist`.
-- Syntax checks (requires Node.js): `node --check dist/app.js`, `node --check dist/solar.js` and `node --check dist/zones.js`.
-- Manual check: run the preview and open it on localhost; verify that nothing is shown before location is allowed, the chart, hover times, dates across years including leap day, the worldwide menu, geolocation success/denial/cancellation, local date boundaries and polar gaps.
+- Syntax checks (requires Node.js): `node --check dist/app.js`, `node --check dist/solar.js`, `node --check dist/words.js` and `node --check dist/zones.js`.
+- Manual check: run the preview and open it on localhost; verify that nothing is shown before location is allowed, the chart, hover times, dates across years including leap day, the worldwide menu, geolocation success/denial/cancellation, local date boundaries, polar gaps, and a language other than English, including the footer's link.
 - Regression check: `node tests/worldwide.cjs`.
-- Release: the project tags no releases. The page is live at https://ryan.fahlsing.com/solar-times, as a hand-made copy of the four `dist/` files in `public/solar-times/` of `fahlman/ryan.fahlsing.com`. To refresh it, copy the four files from this repository's `main`, put `/solar-times/` in front of the three script paths in the copied `index.html`, and open a pull request there, following that repository's `REPO_AGENTS.md`. Merging that pull request publishes the page, so it needs Ryan's approval. Merging here publishes nothing. Existing Sites identity is retained in .openai/hosting.json for provenance; use the Sites workflow only when publication is requested.
+- Release: the project tags no releases. The page is live at https://ryan.fahlsing.com/solar-times, as a hand-made copy of the `dist/` files in `public/solar-times/` of `fahlman/ryan.fahlsing.com`. To refresh it, copy the five files from this repository's `main`, put `/solar-times/` in front of the four script paths in the copied `index.html`, and open a pull request there, following that repository's `REPO_AGENTS.md`. Merging that pull request publishes the page, so it needs Ryan's approval. Merging here publishes nothing. Existing Sites identity is retained in .openai/hosting.json for provenance; use the Sites workflow only when publication is requested.
 
 ## Bootstrap status
 

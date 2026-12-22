@@ -1,5 +1,7 @@
 'use strict';
 try{
+const {say,locale}=Words;
+Words.translatePage();
 const zone=document.querySelector('#zone'),policy=document.querySelector('#clock-policy'),useLocation=document.querySelector('#use-location');
 const {id:browserZone,fallback:zoneFallback}=ZoneMath.browserZone();
 const page=document.querySelector('#page'),status=document.querySelector('#location-status');
@@ -9,7 +11,7 @@ for(const item of ZoneMath.list()){
  option.textContent=`${ZoneMath.utcLabel(item.offset)} · ${item.id.replaceAll('_',' ')}`;zone.appendChild(option);
 }
 zone.value=browserZone;
-if(zoneFallback)document.querySelector('#solid-lines').textContent='UTC';
+if(zoneFallback)document.querySelector('#solid-lines').textContent=say('Solid lines use UTC.')+Words.gap;
 const svg=document.querySelector('#chart'),tip=document.querySelector('#tip'),input=document.querySelector('#day');
 const today=ZoneMath.dateAt(Date.now(),browserZone);
 // The selected date, within the years the date field allows, and whether Clear has hidden it.
@@ -21,12 +23,22 @@ let actualData=[],data=[];
 const clockPolicy=()=>policy.querySelector('input:checked').value;
 document.querySelector('#actual-zone').value=browserZone;
 const twelveHour=document.querySelector('#clock-12');
+// Japanese counts noon and midnight as 0, not 12.
+const hourCycle=Words.language==='ja'?'h11':'h12';
+const twelveHourFormat=second=>new Intl.DateTimeFormat(locale,{hour:'numeric',minute:'2-digit',second,hourCycle,timeZone:'UTC'});
+const longFormat=twelveHourFormat('2-digit'),shortFormat=twelveHourFormat();
 function clock(t,seconds=true){
  if(t===null)return '—';
- const [h,m,s]=t.split(':').map(Number),tail=String(m).padStart(2,'0')+(seconds?':'+String(s).padStart(2,'0'):'');
- return twelveHour.checked?`${h%12||12}:${tail} ${h<12?'AM':'PM'}`:`${String(h).padStart(2,'0')}:${tail}`;
+ const [h,m,s]=t.split(':').map(Number);
+ if(twelveHour.checked){
+  // Some browsers put a narrow space before AM and PM; keep the usual one.
+  const time=(seconds?longFormat:shortFormat).format(Date.UTC(2000,0,1,h,m,s)).replace('\u202f',' ');
+  // Room is tight beside the chart, so Spanish "p. m." becomes "p.m." there.
+  return seconds?time:time.replace(/\.\s/,'.');
+ }
+ return (seconds?[h,m,s]:[h,m]).map(part=>String(part).padStart(2,'0')).join(':');
 }
-const names=['Sunrise','Solar noon','Sunset'],colors=['var(--rise)','var(--noon)','var(--set)'];
+const names=[say('Sunrise'),say('Solar noon'),say('Sunset')],colors=['var(--rise)','var(--noon)','var(--set)'];
 const NS='http://www.w3.org/2000/svg',W=1200,H=700,L=100,R=26,T=22,B=54,pw=W-L-R,ph=H-T-B;
 const mins=t=>{const [h,m,s]=t.split(':').map(Number);return h*60+m+s/60};
 const x=i=>L+pw*i/(actualData.length-1),y=m=>T+ph*m/1439;
@@ -45,7 +57,8 @@ for(const m of ticks){
 }
 function updateClock(){
  tickLabels.forEach((label,i)=>{const m=ticks[i>>1];label.textContent=clock(`${Math.floor(m/60)}:${m%60}:00`,false);});
- svg.setAttribute('aria-label',twelveHour.checked?'Solar times, 12:00 AM at the top and 11:59 PM at the bottom. Hover a line or use left and right arrow keys.':'Solar times, 00:00 at the top and 23:59 at the bottom. Hover a line or use left and right arrow keys.');
+ const limits={top:clock('0:00:00',false),bottom:clock('23:59:00',false)};
+ svg.setAttribute('aria-label',say('Solar times, {top} at the top and {bottom} at the bottom. Hover a line or use left and right arrow keys.',limits));
 }
 updateClock();
 const monthGroup=el('g');
@@ -54,23 +67,24 @@ function renderMonths(){
  for(let i=0;i<actualData.length;i++)if(actualData[i].date.endsWith('-01')){
   el('line',{x1:x(i),x2:x(i),y1:T,y2:H-B,class:'grid-minor'},monthGroup);
   const label=el('text',{x:x(i),y:H-B+25,'text-anchor':'middle',class:'axis-text','font-size':14},monthGroup);
-  label.textContent=new Date(actualData[i].date+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',timeZone:'UTC'});
+  label.textContent=new Date(actualData[i].date+'T12:00:00Z').toLocaleDateString(locale,{month:'short',timeZone:'UTC'});
  }
 }
 const dateAxisLabel=text('',{x:L+pw/2,y:H-5,'text-anchor':'middle',class:'axis-text','font-size':14});
-text('Clock time · actual / comparison',{transform:`translate(18 ${T+ph/2}) rotate(-90)`,'text-anchor':'middle',class:'axis-text','font-size':14});
-text('Clock time · actual / comparison',{transform:`translate(18 ${T+ph/2}) rotate(-90)`,'text-anchor':'middle',class:'axis-text','font-size':14},pinnedAxis);
+// Some languages write 12-hour times longer than English does, so the title makes room for them.
+const titleX=Words.language==='en'?18:14;
+for(const axis of [svg,pinnedAxis])text(say('Clock time · actual / comparison'),{transform:`translate(${titleX} ${T+ph/2}) rotate(-90)`,'text-anchor':'middle',class:'axis-text','font-size':14},axis);
 const actualPaths=colors.map(c=>el('path',{d:'',fill:'none',style:'stroke:'+c,'stroke-width':3,'stroke-linejoin':'round','stroke-linecap':'round'}));
 const paths=[];
 for(let k=0;k<3;k++)paths.push(el('path',{d:'',fill:'none',style:'stroke:'+colors[k],'stroke-width':2.4,'stroke-dasharray':'8 5','stroke-linejoin':'round','stroke-linecap':'round'}));
 const guide=el('line',{x1:L,x2:L,y1:T,y2:H-B,class:'guide','stroke-width':1,'stroke-dasharray':'4 5'});
 const dots=[...colors,...colors].map((c,i)=>el('circle',{r:i<3?5:4,style:i<3?`fill:${c};stroke:var(--card)`:`fill:var(--card);stroke:${c}`,'stroke-width':2}));
 el('rect',{x:L,y:T,width:pw,height:ph,fill:'transparent'});
-const formattedDate=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
+const formattedDate=d=>new Date(d+'T12:00:00Z').toLocaleDateString(locale,{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
 
 const eventIds=['rise','noon','set'],durationIds=['before-noon','after-noon','night'];
 const readoutIds=['selected',...['actual-',''].flatMap(prefix=>[...eventIds,...durationIds].map(id=>prefix+id))];
-const duration=seconds=>Math.floor(seconds/3600)+' h '+Math.floor(seconds/60)%60+' m '+seconds%60+' s';
+const duration=total=>say('{hours} h {minutes} m {seconds} s',{hours:Math.floor(total/3600),minutes:Math.floor(total/60)%60,seconds:total%60});
 // What each readout says about the selected date.
 function readouts(row){
  const values={selected:formattedDate(selectedDate)};
@@ -103,7 +117,10 @@ function showSelection(){
 }
 function dayShift(row,k){
  const shift=Math.round((Date.parse(row.localDates[k])-Date.parse(row.date))/86400000);
- return shift?` (${shift>0?'+':''}${shift} day${Math.abs(shift)===1?'':'s'})`:'';
+ if(!shift)return '';
+ // Clocks are never more than two days apart, so one plural form is enough in every language.
+ const days=(shift>0?'+':'')+shift;
+ return ` (${Math.abs(shift)===1?say('{days} day',{days}):say('{days} days',{days})})`;
 }
 const csvTime=(row,k)=>row.times[k]===null?'—':row.times[k]+' '+ZoneMath.utcLabel(row.offsets[k])+dayShift(row,k);
 function displayTime(row,k){return clock(row.times[k])+(row.times[k]?' '+ZoneMath.utcLabel(row.offsets[k])+dayShift(row,k):'');}
@@ -123,9 +140,11 @@ function inspect(e){
   if(distance<best){best=distance;k=j;}
  });
  const delta=a.times[k]===null||c.times[k]===null?null:c.offsets[k]-a.offsets[k];
- const difference=delta===null?'':`<br>Difference: ${delta===0?'same time':(delta>0?'+':'−')+Math.floor(Math.abs(delta)/60)+'h '+String(Math.abs(delta)%60).padStart(2,'0')+'m'}`;
- tip.innerHTML=`${formattedDate(a.date)}<br><span style="color:${colors[k]}">●</span> ${names[k]}`
-  +`<br>Actual: <strong>${displayTime(a,k)}</strong><br>Comparison: <strong>${displayTime(c,k)}</strong>${difference}`;
+ const bold=row=>({time:`<strong>${displayTime(row,k)}</strong>`});
+ const lines=[formattedDate(a.date),`<span style="color:${colors[k]}">●</span> ${names[k]}`,say('Actual: {time}',bold(a)),say('Comparison: {time}',bold(c))];
+ if(delta===0)lines.push(say('Difference: same time'));
+ else if(delta!==null)lines.push(say('Difference: {sign}{hours}h {minutes}m',{sign:delta>0?'+':'−',hours:Math.floor(Math.abs(delta)/60),minutes:String(Math.abs(delta)%60).padStart(2,'0')}));
+ tip.innerHTML=lines.join('<br>');
  tip.hidden=false;
  // Beside the pointer, but inside the part of the chart on screen.
  const wrap=svg.parentElement,r=wrap.getBoundingClientRect(),sx=wrap.scrollLeft;
@@ -194,7 +213,7 @@ function showDate(date){
 }
 function updateYear(){
  actualData=ZoneMath.convertYear(ZoneMath.calculateYear(selectedYear(),browserZone,latitude,longitude),browserZone);
- renderMonths();dateAxisLabel.textContent=`Date · ${selectedYear()}`;
+ renderMonths();dateAxisLabel.textContent=say('Date · {year}',{year:selectedYear()});
  drawLines(actualPaths,actualData);
  updateComparison();
 }
@@ -206,11 +225,13 @@ function updateComparison(){
  showSelection();
 }
 function updateDownload(){
- const csv=['Date,Actual zone,Comparison zone,Event,Actual time,Comparison time,Comparison date',...data.flatMap((d,i)=>names.map((name,k)=>[d.date,browserZone,zone.value,name,csvTime(actualData[i],k),csvTime(d,k),d.localDates[k]??''].join(',')))].join('\r\n');
+ const columns=[say('Date'),say('Actual zone'),say('Comparison zone'),say('Event'),say('Actual time'),say('Comparison time'),say('Comparison date')];
+ const csv=[columns.join(','),...data.flatMap((d,i)=>names.map((name,k)=>[d.date,browserZone,zone.value,name,csvTime(actualData[i],k),csvTime(d,k),d.localDates[k]??''].join(',')))].join('\r\n');
  const link=document.querySelector('#download');
- link.textContent=`Download all ${data.length} days (CSV) ↗`;
+ link.textContent=say('Download all {days} days (CSV) ↗',{days:data.length});
  if(link.dataset.objectUrl)URL.revokeObjectURL(link.dataset.objectUrl);
- link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));link.dataset.objectUrl=link.href;
+ // The mark at the start tells spreadsheet apps that the file is UTF-8, so they can read every language.
+ link.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));link.dataset.objectUrl=link.href;
  link.download=`solar-times-${selectedYear()}-${zone.value.replaceAll('/','-')}.csv`;
 }
 twelveHour.addEventListener('change',()=>{updateClock();showSelection();});
@@ -226,33 +247,41 @@ function forgetLocation(){
  if(link.dataset.objectUrl)URL.revokeObjectURL(link.dataset.objectUrl);
  delete link.dataset.objectUrl;link.removeAttribute('href');
 }
+const coordinate=new Intl.NumberFormat(locale,{minimumFractionDigits:6,maximumFractionDigits:6});
 function requestLocation(){
  const id=++requestId;
  forgetLocation();
  if(!useLocation.checked){
-  status.textContent='To see solar times, check “Use my location” and allow location access when your browser asks.';return;
+  status.textContent=say('To see solar times, check “{setting}” and allow location access when your browser asks.',{setting:say('Use my location')});return;
  }
- status.textContent='To see solar times, allow this page to use your location when your browser asks. Your coordinates stay in your browser.';
+ status.textContent=say('To see solar times, allow this page to use your location when your browser asks. Your coordinates stay in your browser.');
  const failed=error=>{
   if(id!==requestId||!useLocation.checked)return;
   useLocation.checked=false;
   // Code 1 is PERMISSION_DENIED: the browser will not ask again on its own.
   status.textContent=error?.code===1
-   ?'Location is blocked, so solar times can’t be shown. Allow location for this page in your browser’s settings, make sure your device lets the browser use location, then reload this page.'
-   :'Your location couldn’t be found. Make sure location is turned on for your device and browser, then check “Use my location” to try again.';
+   ?say('Location is blocked, so solar times can’t be shown. Allow location for this page in your browser’s settings, make sure your device lets the browser use location, then reload this page.')
+   :say('Your location couldn’t be found. Make sure location is turned on for your device and browser, then check “{setting}” to try again.',{setting:say('Use my location')});
  };
- if(!navigator.geolocation){useLocation.checked=false;status.textContent='This browser can’t share your location, so solar times can’t be shown. Please try a current browser.';return;}
+ if(!navigator.geolocation){useLocation.checked=false;status.textContent=say('This browser can’t share your location, so solar times can’t be shown. Please try a current browser.');return;}
  navigator.geolocation.getCurrentPosition(position=>{
   if(id!==requestId||!useLocation.checked)return;
   const {latitude:lat,longitude:lon}=position.coords;
   if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){failed();return;}
   latitude=lat;longitude=lon;page.dataset.located='yes';
-  document.querySelector('#location-name').textContent=`Your location · ${lat.toFixed(6)}°, ${lon.toFixed(6)}°`;
-  status.textContent='Using your coordinates. '+(zoneFallback?'Your browser’s time zone isn’t available, so Actual times use UTC.':'Time zone starts from your browser setting.');
+  document.querySelector('#location-name').textContent=say('Your location · {latitude}°, {longitude}°',{latitude:coordinate.format(lat),longitude:coordinate.format(lon)});
+  status.textContent=zoneFallback
+   ?say('Using your coordinates. Your browser’s time zone isn’t available, so Actual times use UTC.')
+   :say('Using your coordinates. Time zone starts from your browser setting.');
   updateYear();
  },failed,{timeout:12000,maximumAge:300000,enableHighAccuracy:false});
 }
 useLocation.addEventListener('change',requestLocation);
 document.querySelector('.settings').hidden=false;
 requestLocation();
-}catch(e){document.querySelector('#location-status').textContent='The chart could not load. Please refresh to try again.';console.error(e)}
+}catch(e){
+ // words.js may be what failed to load, so this can't count on it.
+ const say=window.Words?.say??(text=>text);
+ document.querySelector('#location-status').textContent=say('The chart could not load. Please refresh to try again.');
+ console.error(e);
+}

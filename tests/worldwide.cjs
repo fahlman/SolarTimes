@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-function load(intl){
- const context={Intl:intl,Date,Math,Map,Set,Number,String,Array,Object,RangeError};context.window=context;vm.createContext(context);
- for(const f of ['solar.js','zones.js'])vm.runInContext(fs.readFileSync('dist/'+f,'utf8'),context);
+function load(intl,preferences=['en-US']){
+ const context={Intl:intl,navigator:{languages:preferences},Date,Math,Map,Set,Number,String,Array,Object,RangeError};context.window=context;vm.createContext(context);
+ for(const f of ['words.js','solar.js','zones.js'])vm.runInContext(fs.readFileSync('dist/'+f,'utf8'),context);
  return context;
 }
 const context=load(Intl),z=context.ZoneMath;
@@ -67,7 +67,7 @@ async function ui(mode,context){
  let success,failure;
  const calls={calculateYear:0,convertYear:0},ZoneMath={...context.ZoneMath};
  for(const name of Object.keys(calls))ZoneMath[name]=(...args)=>{calls[name]++;return context.ZoneMath[name](...args);};
- const ctx={...context,ZoneMath,document:{querySelector:find,getElementById:id=>find('#'+id),createElement:()=>new Element(),createElementNS:()=>new Element()},navigator:{geolocation:{getCurrentPosition:(ok,no)=>{success=ok;failure=no}}},URL:{createObjectURL:blob=>{csvBlob=blob;return 'blob:test';},revokeObjectURL(){}},Blob,console};
+ const ctx={...context,ZoneMath,Words:{...context.Words,translatePage(){}},document:{querySelector:find,getElementById:id=>find('#'+id),createElement:()=>new Element(),createElementNS:()=>new Element()},navigator:{geolocation:{getCurrentPosition:(ok,no)=>{success=ok;failure=no}}},URL:{createObjectURL:blob=>{csvBlob=blob;return 'blob:test';},revokeObjectURL(){}},Blob,console};
  vm.createContext(ctx);vm.runInContext(fs.readFileSync('dist/app.js','utf8'),ctx);await new Promise(setImmediate);
  assert(success);
  const resultIds=['selected','rise','noon','set','actual-rise','actual-noon','actual-set','before-noon','after-noon','night','actual-before-noon','actual-after-noon','actual-night'];
@@ -77,7 +77,7 @@ async function ui(mode,context){
   for(const id of resultIds)assert(!elements[id].textContent,id);
   assert(!elements.day.value);assert(!elements.download.href);assert(!elements.tip.innerHTML);
   assert(chartPaths().every(e=>!e.attrs.d));assert(!/\d/.test(elements['location-name'].textContent));
-  assert(/allow/i.test(elements['location-status'].textContent));
+  if(context.Words.language==='en')assert(/allow/i.test(elements['location-status'].textContent));
   // Controls that are hidden without a location must not produce anything either.
   elements.today.onclick();elements['clear-date'].onclick();elements.zone.listeners.change();
   elements.chart.listeners.pointermove({clientX:650,clientY:300});elements.chart.listeners.keydown({key:'ArrowRight',preventDefault(){}});
@@ -94,13 +94,25 @@ async function ui(mode,context){
  }
  if(mode==='race'){toggle(false);locate();assertAskingForLocation();toggle(true);}
  locate();
+ if(mode==='language'){
+  const {say}=context.Words;
+  assert(elements.selected.textContent.includes(elements.day.value.slice(0,4)),elements.selected.textContent);
+  assert.equal(elements['location-status'].textContent,say('Using your coordinates. Time zone starts from your browser setting.'));
+  elements['clock-12'].checked=true;elements['clock-12'].listeners.change();
+  elements.zone.value='Pacific/Kiritimati';elements.zone.listeners.change();elements.chart.listeners.pointermove({clientX:650,clientY:300});
+  assert(elements.tip.innerHTML.includes(say('Actual: {time}',{time:''})));
+  const texts=[...Object.values(elements),...elements.chart.children].flatMap(e=>[e.textContent,e.innerHTML,e.attrs['aria-label']]).filter(Boolean);
+  for(const text of texts)assert(!/undefined|NaN|[{}]/.test(text),text);
+  const rows=(await csvBlob.text()).split('\r\n');assert(rows.length>1000);assert(rows.every(row=>row.split(',').length===7));
+  return elements;
+ }
  assert.equal(elements.page.dataset.located,'yes');assert(elements['location-name'].textContent.includes('-33.868800'));assert(elements.download.href);
  toggle(false);assertAskingForLocation();
  toggle(true);assertAskingForLocation();locate();
  assert.equal(elements['actual-zone'].value,browserZone);assert.equal(elements.zone.value,browserZone);
  // The page says so when it can't use the browser's zone, and only then.
  assert.equal(/browser setting/.test(elements['location-status'].textContent),!fallback);assert.equal(/UTC/.test(elements['location-status'].textContent),fallback);
- assert.equal(elements['solid-lines'].textContent,fallback?'UTC':undefined);
+ assert.equal(elements['solid-lines'].textContent,fallback?'Solid lines use UTC. ':undefined);
  for(const id of ['rise','noon','set'])assert.equal(elements[id].textContent,elements['actual-'+id].textContent);
  assert(!/AM|PM/.test(elements.rise.textContent));
  assert(elements.chart.children.some(e=>e.textContent==='00:00'));
@@ -191,11 +203,35 @@ for(const css of html.split('@media(prefers-color-scheme:dark)')){
   assert(ratio>=4.5,`${name} text on ${background}: ${ratio.toFixed(2)}:1`);
  }
 }
+// Every string on the page and in the script has every language, with the same {values} and [link], and none is left over.
+const {translations}=context.Words,languages=[...context.Words.languages],script=fs.readFileSync('dist/app.js','utf8');
+assert.deepEqual(languages,['en','de','es','fr','it','ja','ko','nl','pt-BR','ru','zh-Hans','zh-Hant']);
+const main=html.slice(html.indexOf('<main'),html.indexOf('</main>')),method=main.match(/<span id="method">(.*?)<\/span>/)[1],page=main.replace(method,'');
+const all=(text,pattern)=>Array.from(text.matchAll(pattern),match=>match[1]);
+// The product's name, the arrows, and the message for a browser without JavaScript stay as they are.
+const fixed=['Solar Times','←','→',main.match(/id="location-status"[^>]*>([^<]*)/)[1]];
+const onPage=[method.replace(/<a [^>]*>/,'[').replace('</a>',']'),...all(page,/ aria-label="([^"]+)"/g),...all(page,/>([^<]+)</g).map(text=>text.trim())].filter(text=>text&&!fixed.includes(text));
+const inScript=all(script,/\bsay\('([^']+)'/g);
+assert.equal(inScript.length,all(script,/\b(say)\(/g).length,'say() needs its English in place, so this check can find it');
+assert.deepEqual(Object.keys(translations).sort(),[...new Set([...onPage,...inScript])].sort());
+const marks=text=>text.match(/\{\w+\}|[[\]]/g)?.sort().join()??'';
+for(const [english,entry] of Object.entries(translations)){
+ assert.deepEqual(Object.keys(entry),languages.slice(1),english);
+ for(const [id,text] of Object.entries(entry)){assert(text&&text===text.trim(),`${id}: ${english}`);assert.equal(marks(text),marks(english),`${id}: ${english}`);}
+}
+for(const english of ['Date','Actual zone','Comparison zone','Event','Actual time','Comparison time','Comparison date','Sunrise','Solar noon','Sunset','{days} day','{days} days'])
+ for(const text of Object.values(translations[english]))assert(!/[,"\n]/.test(text),`${text} would break the CSV file`);
+for(const [preferences,language,region] of [
+ [['de-AT','en'],'de','de-AT'],[['en-GB'],'en','en-GB'],[['en-TH'],'en','en-TH'],[['sv-SE','fr-CA','en'],'fr','fr-CA'],[['pt-PT'],'pt-BR','pt-PT'],
+ [['zh-CN'],'zh-Hans','zh-CN'],[['zh'],'zh-Hans','zh'],[['zh-TW'],'zh-Hant','zh-TW'],[['zh-HK'],'zh-Hant','zh-HK'],
+ [['ja-JP-u-ca-japanese'],'ja','ja-JP'],[['not a tag','ko'],'ko','ko'],
+])assert.deepEqual({...context.Words.choose(preferences)},{language,locale:region+'-u-ca-gregory'});
+for(const preferences of [['sv'],[]])assert.deepEqual({...context.Words.choose(preferences)},{language:'en',locale:'en-US'});
 for(const name of ['toolbar','chart-wrap','date-controls','selected-date','comparison-panels','hint'])assert(html.includes(`class="${name} needs-location"`),name);
 assert(html.includes('<a id="download" class="needs-location" download>'));
 // A device can report no zone, or one Intl rejects: the page still loads, on UTC.
 function reporting(timeZone,usable){
- return {supportedValuesOf:key=>Intl.supportedValuesOf(key),DateTimeFormat:function(locale,options){
+ return {__proto__:Intl,supportedValuesOf:key=>Intl.supportedValuesOf(key),DateTimeFormat:function(locale,options){
   if(!usable&&options&&options.timeZone===timeZone)throw new RangeError('Invalid time zone specified: '+timeZone);
   return options?new Intl.DateTimeFormat(locale,options):{resolvedOptions:()=>({timeZone})};
  }};
@@ -208,5 +244,10 @@ function reporting(timeZone,usable){
   assert(device.ZoneMath.list().every(item=>item.id&&(usable||item.id!==reported)));
   await ui('success',device);
  }
- console.log('PASS: worldwide offsets, sorted zones, local dates, polar gaps, leap years, geolocation success/denial/cancellation, date changes, and unusable device time zones.');
+ // A browser could choose Thailand's own calendar, and the year 2569.
+ for(const language of [...languages,'en-TH'])await ui('language',load(Intl,[language]));
+ // Without words.js, the page can still say that the chart didn't load.
+ const status=new Element(),errors=[],bare=vm.createContext({document:{querySelector:id=>id==='#location-status'?status:null},console:{error:e=>errors.push(e)}});
+ bare.window=bare;vm.runInContext(script,bare);assert.match(status.textContent,/could not load/);assert.equal(errors.length,1);
+ console.log('PASS: worldwide offsets, sorted zones, local dates, polar gaps, leap years, geolocation success/denial/cancellation, date changes, unusable device time zones, and every string in twelve languages.');
 })();
