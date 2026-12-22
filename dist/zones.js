@@ -85,4 +85,4 @@ function convertYear(days,zone,policy="seasonal"){
  });
 }
 root.ZoneMath={browserZone,daylightDurations,offset,dateAt,utcLabel,standardOffset,daylight,list,calculateYear,convertYear};
-})(typeof module!=='undefined'?module.exports:window);
+})(window);
