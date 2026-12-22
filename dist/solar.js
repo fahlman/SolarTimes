@@ -34,13 +34,15 @@ function solarTimesUTC(date,latitude,longitude){
  }
  // Re-evaluate the solar position at each estimated event time. The first estimate, from midnight UTC, can't rule an
  // event out: near the start and end of polar day or night, the sun may only cross from its position hours later.
+ // A crossing found from where the sun comes closest is still rough, so it's worked out once more from there.
  function event(rising){
-  let estimate=transit(jd,rising);
+  let estimate=transit(jd,rising),found=null;
   for(let i=0;i<4;i++){
-   estimate=transit(jd+estimate.minutes/1440,rising);
-   if(estimate.crosses)return estimate.minutes;
+   const next=transit(jd+estimate.minutes/1440,rising);
+   if(next.crosses){found=next.minutes;if(estimate.crosses)return found;}
+   estimate=next;
   }
-  return null;
+  return found;
  }
  let noon=720-4*longitude-solarPosition(jd-longitude/360).equation;
  for(let i=0;i<2;i++)noon=720-4*longitude-solarPosition(jd+noon/1440).equation;

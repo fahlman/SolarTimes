@@ -31,8 +31,12 @@ for(const [place,lat,lon] of [['Longyearbyen',78.22,15.65],['Tromsø',69.65,18.9
  events.sort((a,b)=>a[0]-b[0]);
  for(let i=1;i<events.length;i++)assert.notEqual(events[i][1],events[i-1][1],`${place}: two of these in a row, the second on ${new Date(events[i][0]).toISOString()}`);
 }
-// On February 15, 2026, the sun is up for only half an hour in Longyearbyen.
-assert(context.SolarMath.solarTimesUTC('2026-02-15',78.22,15.65).every(time=>time!==null));
+// On February 15, 2026, the sun is up for only half an hour in Longyearbyen. Both times are within 20 seconds.
+{
+ const [sunrise,,sunset]=context.SolarMath.solarTimesUTC('2026-02-15',78.22,15.65),up=(minutes,seconds)=>context.SolarMath.isDaylight(Date.UTC(2026,1,15)+minutes*60000+seconds*1000,78.22,15.65);
+ assert(sunrise!==null&&sunset!==null);
+ assert.deepEqual([up(sunrise,-20),up(sunrise,20),up(sunset,-20),up(sunset,20)],[false,true,true,false]);
+}
 const days=z.calculateYear(2026,'America/Denver',39.7392,-104.9903),actual=z.convertYear(days,'America/Denver');
 const comparison=z.convertYear(days,'Pacific/Honolulu');
 const day=actual.findIndex(d=>d.date==='2026-07-15');
