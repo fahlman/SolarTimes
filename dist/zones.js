@@ -25,19 +25,19 @@ function list(now=Date.now()){
  for(let i=-12;i<=14;i++)names.add(i===0?'Etc/GMT':`Etc/GMT${i<0?'+':'-'}${Math.abs(i)}`);
  return [...names].map(id=>({id,offset:offset(now,id)})).sort((a,b)=>a.offset-b.offset||a.id.localeCompare(b.id));
 }
-function calculateYear(year,zone,latitude,longitude,standardOnly=false){
+function calculateYear(year,zone,latitude,longitude){
  const result=[],solar=new Map(),first=Date.UTC(year,0,1),end=Date.UTC(year+1,0,1);
  function events(ms){const key=new Date(ms).toISOString().slice(0,10);if(!solar.has(key))solar.set(key,root.SolarMath.solarTimesUTC(key,latitude,longitude));return solar.get(key);}
  for(let day=first;day<end;day+=86400000){
-  const date=new Date(day).toISOString().slice(0,10),std=standardOnly?standardOffset(date,zone):null,found=[null,null,null];
+  const date=new Date(day).toISOString().slice(0,10),found=[null,null,null];
   for(let delta=-2;delta<=2;delta++){
    const base=day+delta*86400000;
    events(base).forEach((minutes,k)=>{
     if(minutes===null)return;
     const ms=Math.round((base+minutes*60000)/1000)*1000;
-    const off=standardOnly?std:offset(ms,zone),local=ms+off*60000;
+    const off=offset(ms,zone),local=ms+off*60000;
     if(new Date(local).toISOString().slice(0,10)!==date)return;
-    // Noon's date anchors the observer's solar day; duplicate event candidates are equivalent.
+    // Each event is listed on its own local date. If a date has two, as when sunset slips past midnight, the first is kept.
     if(!found[k])found[k]={time:new Date(local).toISOString().slice(11,19),offset:off,instant:ms};
    });
   }

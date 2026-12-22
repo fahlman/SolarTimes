@@ -107,6 +107,9 @@ async function ui(mode,context){
  const fixedActual=elements['actual-noon'].textContent;
  elements.day.value='2026-07-15';elements.day.listeners.change();
  assert.notEqual(elements['actual-noon'].textContent,'—');assert.equal(elements['actual-dst'].checked,z.daylight(elements.day.value,elements['actual-zone'].value));
+ // Browser shortcuts such as ⌘← are left alone.
+ for(const held of ['metaKey','ctrlKey','altKey'])elements.chart.listeners.keydown({key:'ArrowLeft',[held]:true,preventDefault(){assert.fail(held);}});
+ assert.equal(elements.day.value,'2026-07-15');
  const beforeHover=elements.day.value,beforeTime=elements.rise.textContent;
  elements.chart.listeners.pointermove({clientX:650,clientY:300});
  assert.equal(elements.day.value,beforeHover);assert.equal(elements.rise.textContent,beforeTime);
@@ -129,6 +132,17 @@ const html=fs.readFileSync('dist/index.html','utf8');
 assert(html.includes('<div class="settings" hidden>'));assert(html.includes('<span id="solid-lines">'));
 assert(/JavaScript/.test(html.match(/id="location-status"[^>]*>([^<]*)/)[1]));
 assert(html.includes('prefers-color-scheme:dark'));
+// Small text stays readable on its background (WCAG AA, 4.5:1) in light and dark.
+const luminance=hex=>hex.match(/[0-9a-f]{2}/g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+const contrast=(a,b)=>{const [dim,bright]=[luminance(a),luminance(b)].sort((x,y)=>x-y);return (bright+.05)/(dim+.05);};
+for(const css of html.split('@media(prefers-color-scheme:dark)')){
+ const style=(selector,property)=>css.match(new RegExp(`${selector}[^{}]*\\{[^}]*?\\b${property}:(#[0-9a-f]{6})`))[1];
+ const page=style(':root','background'),readout=style('\\.readout','background');
+ for(const [name,background] of [['eyebrow',page],['label',readout],['hint',page],['footer',page]]){
+  const ratio=contrast(style(`\\.${name}`,'color'),background);
+  assert(ratio>=4.5,`${name} text on ${background}: ${ratio.toFixed(2)}:1`);
+ }
+}
 for(const name of ['toolbar','chart-wrap','date-controls','selected-date','comparison-panels','hint'])assert(html.includes(`class="${name} needs-location"`),name);
 assert(html.includes('<a id="download" class="needs-location" download>'));
 // A device can report no zone, or one Intl rejects: the page still loads, on UTC.

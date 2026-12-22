@@ -76,7 +76,7 @@ function renderDurations(date,prefix,timeZone,clockPolicy){
   document.getElementById(prefix+id).textContent=Math.floor(seconds/3600)+' h '+Math.floor(seconds/60)%60+' m '+seconds%60+' s';
  });
 }
-function select(i,autoDST=true){
+function select(i){
 if(!data.length)return;
 selectionCleared=false;guide.setAttribute('visibility','visible');
 tip.hidden=true;selected=Math.max(0,Math.min(data.length-1,i));const d=data[selected],actual=actualData[selected];selectedDate=d.date;
@@ -140,7 +140,11 @@ document.querySelector('#today').onclick=()=>{
 };
 document.querySelector('#clear-date').onclick=clearDateSelection;
 document.querySelector('#prev').onclick=()=>select(selected-1);document.querySelector('#next').onclick=()=>select(selected+1);
-svg.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();select(selected+(e.key==='ArrowRight'?1:-1))}if(e.key==='Home'){e.preventDefault();select(0)}if(e.key==='End'){e.preventDefault();select(data.length-1)}});
+svg.addEventListener('keydown',e=>{
+ // Combinations such as ⌘← (Back) belong to the browser.
+ if(e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();select(selected+(e.key==='ArrowRight'?1:-1))}if(e.key==='Home'){e.preventDefault();select(0)}if(e.key==='End'){e.preventDefault();select(data.length-1)}
+});
 function updateZone(targetDate){
     if(latitude===null)return;
     if(typeof targetDate!=='string')targetDate=selectedDate;
@@ -148,7 +152,6 @@ function updateZone(targetDate){
     data=ZoneMath.convertYear(actualData,zone.value,clockPolicy);
     renderMonths();dateAxisLabel.textContent=`Date · ${chartYear}`;
     document.querySelector('#download').textContent=`Download all ${data.length} days (CSV) ↗`;
-    if(targetDate.endsWith('-02-29')&&!data.some(d=>d.date===targetDate))targetDate=`${chartYear}-02-28`;
     const nextIndex=data.findIndex(d=>d.date===targetDate);selected=nextIndex>=0?nextIndex:Math.min(selected,data.length-1);
     [...actualPaths,...paths].forEach((path,j)=>{
       const k=j%3,rows=j<3?actualData:data;
@@ -161,9 +164,9 @@ function updateZone(targetDate){
     if(link.dataset.objectUrl)URL.revokeObjectURL(link.dataset.objectUrl);
     link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));link.dataset.objectUrl=link.href;
     link.download=`solar-times-${chartYear}-${zone.value.replaceAll('/','-')}.csv`;
-    if(selectionCleared)clearDateSelection();else select(selected,false);
+    if(selectionCleared)clearDateSelection();else select(selected);
 }
-twelveHour.addEventListener('change',()=>{updateClock();if(selectionCleared)clearDateSelection();else select(selected,false);});
+twelveHour.addEventListener('change',()=>{updateClock();if(selectionCleared)clearDateSelection();else select(selected);});
 zone.addEventListener('change',()=>updateZone());
 policy.addEventListener('change',event=>{clockPolicy=event.target.value;updateZone();});
 // Removes everything computed from a location, so nothing stale stays on the page.
