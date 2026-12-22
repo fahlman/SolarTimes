@@ -1,7 +1,7 @@
 'use strict';
 (async()=>{
 const zone=document.querySelector('#zone'),policy=document.querySelector('#clock-policy'),useLocation=document.querySelector('#use-location');
-const browserZone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
+const {id:browserZone,fallback:zoneFallback}=ZoneMath.browserZone();
 const page=document.querySelector('#page'),status=document.querySelector('#location-status');
 let latitude=null,longitude=null,requestId=0;
 for(const item of ZoneMath.list()){
@@ -9,6 +9,7 @@ for(const item of ZoneMath.list()){
  option.textContent=`${ZoneMath.utcLabel(item.offset)} · ${item.id.replaceAll('_',' ')}`;zone.appendChild(option);
 }
 zone.value=browserZone;
+if(zoneFallback)document.querySelector('#solid-lines').textContent='UTC';
 const today=ZoneMath.dateAt(Date.now(),browserZone);
 let chartYear=Math.max(2007,Math.min(2100,Number(today.slice(0,4))));
 // Empty until the browser shares a location; there is no stand-in place.
@@ -202,7 +203,7 @@ function requestLocation(){
   if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){failed();return;}
   latitude=lat;longitude=lon;page.dataset.located='yes';
   document.querySelector('#location-name').textContent=`Your location · ${lat.toFixed(6)}°, ${lon.toFixed(6)}°`;
-  status.textContent='Using your coordinates. Time zone starts from your browser setting.';
+  status.textContent='Using your coordinates. '+(zoneFallback?'Your browser’s time zone isn’t available, so Actual times use UTC.':'Time zone starts from your browser setting.');
   updateZone();
  },failed,{timeout:12000,maximumAge:300000,enableHighAccuracy:false});
 }
