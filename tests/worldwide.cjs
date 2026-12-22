@@ -105,11 +105,11 @@ async function ui(mode){
  elements.chart.listeners.pointermove({clientX:650,clientY:300});
  assert.equal(elements.day.value,beforeHover);assert.equal(elements.rise.textContent,beforeTime);
  assert.equal(elements.tip.hidden,false);assert(elements.tip.innerHTML.includes('2026'));assert(elements.tip.innerHTML.includes('Actual:'));assert(elements.tip.innerHTML.includes('Comparison:'));
- // A tap keeps its times after the finger lifts. A later swipe hides them, on the chart or the pinned time labels.
+ // A tap keeps its times after the finger or pen lifts. A later swipe hides them, on the chart or the pinned time labels.
  const chart=elements.chart.listeners,point={clientX:650,clientY:300};
  const cancel=target=>{for(let e=target;e;e=e.parentElement)e.listeners.pointercancel?.({pointerType:'touch'});};
- for(const target of [elements.chart,pinnedAxis]){
-  elements.tip.hidden=true;chart.pointerdown(point);chart.pointerleave({pointerType:'touch'});assert.equal(elements.tip.hidden,false);
+ for(const [pointerType,target] of [['touch',elements.chart],['touch',pinnedAxis],['pen',elements.chart]]){
+  elements.tip.hidden=true;chart.pointerdown(point);chart.pointerleave({pointerType});assert.equal(elements.tip.hidden,false);
   cancel(target);assert.equal(elements.tip.hidden,true);
  }
  // A departing mouse hides them too.
