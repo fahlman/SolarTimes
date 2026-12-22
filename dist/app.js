@@ -124,7 +124,8 @@ function applyDateInput(){
  const target=input.value;
  // Safari's native Today/Clear actions must be handled immediately on input,
  // as well as change; an empty date is a valid cleared selection.
- if(!target){clearDateSelection();return;}
+ // A half-typed date also reads as empty, but isn't cleared: leave it alone until it is finished.
+ if(!target){if(!input.validity.badInput)clearDateSelection();return;}
  const year=Number(target.slice(0,4));
  if(!input.validity.valid||!/^\d{4}-\d{2}-\d{2}$/.test(target)||year<2007||year>2100)return;
  if(!selectionCleared&&target===data[selected].date)return;
@@ -133,6 +134,8 @@ function applyDateInput(){
 }
 input.addEventListener('input',applyDateInput);
 input.addEventListener('change',applyDateInput);
+// Emptying the field part by part sends no event once the last part goes, so look again on leaving it.
+input.addEventListener('blur',applyDateInput);
 document.querySelector('#today').onclick=()=>{
  if(!data.length)return;
  input.value=ZoneMath.dateAt(Date.now(),browserZone);applyDateInput();

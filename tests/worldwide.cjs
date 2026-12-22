@@ -90,6 +90,10 @@ async function ui(mode){
  assert(!/AM|PM/.test(elements.rise.textContent));
  elements.zone.value='America/New_York';elements.zone.listeners.change();
  elements.day.value='2026-01-15';elements.day.listeners.change();
+ // A half-typed date reads as empty; it must not clear the selection.
+ elements.day.value='';elements.day.validity={valid:false,badInput:true};elements.day.listeners.input();
+ assert(elements.selected.textContent.includes('2026'));elements.day.validity={valid:true,badInput:false};elements.day.listeners.blur();assert.equal(elements.selected.textContent,'—');
+ elements.day.value='2026-01-15';elements.day.listeners.change();
  const actualBefore=elements['actual-noon'].textContent,actualZone=elements['actual-zone'].value;
  elements.zone.value='America/Phoenix';elements.zone.listeners.change();
  assert.equal(elements['actual-noon'].textContent,actualBefore);assert.equal(elements['actual-zone'].value,actualZone);
