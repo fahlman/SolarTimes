@@ -42,7 +42,7 @@ GitHub runs none of these: the repository has no CI. Nothing runs on commit or p
 
 - `dist/index.html` owns markup and styles.
 - `dist/app.js` owns the interface. It depends on `dist/zones.js`.
-- `dist/zones.js` owns time zone conversion. It depends on `dist/solar.js`.
+- `dist/zones.js` owns time zone conversion, each year's events by local date, and the daylight and night totals. It depends on `dist/solar.js`.
 - `dist/solar.js` owns solar calculations and depends on neither.
 
 No packages or external runtime dependencies. The page stores no data. CSV is an optional generated export, never an input.
