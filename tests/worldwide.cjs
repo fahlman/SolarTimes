@@ -153,6 +153,9 @@ async function ui(mode,context){
  elements['clock-policy'].listeners.change({target:{value:'standard'}});
  elements.chart.listeners.keydown({key:'ArrowRight',preventDefault(){}});
  assert.notEqual(elements.day.value,'');assert.notEqual(elements.rise.textContent,'—');
+ // The date field marks years outside 2007 to 2100 as invalid; they change nothing.
+ const before=elements.selected.textContent;elements.day.value='2101-01-01';elements.day.validity={valid:false};elements.day.listeners.change();
+ assert.equal(elements.selected.textContent,before);elements.day.validity={valid:true};
  elements['clear-date'].onclick();
  elements.today.onclick();
  assert.equal(elements.day.value,z.dateAt(Date.now(),browserZone));assert.notEqual(elements.rise.textContent,'—');
