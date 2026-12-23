@@ -108,12 +108,30 @@ function dayShift(row,k){
 const csvTime=(row,k)=>row.times[k]===null?'—':row.times[k]+' '+ZoneMath.utcLabel(row.offsets[k])+dayShift(row,k);
 function displayTime(row,k){return clock(row.times[k])+(row.times[k]?' '+ZoneMath.utcLabel(row.offsets[k])+dayShift(row,k):'');}
 
-function inspect(e){if(!data.length)return;const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());if(q.x<L||q.x>W-R||q.y<T||q.y>H-B){tip.hidden=true;return}const i=Math.max(0,Math.min(data.length-1,Math.round((q.x-L)/pw*(data.length-1))));let k=0,best=Infinity;
-for(const row of [actualData[i],data[i]])row.times.forEach((t,j)=>{const distance=t===null?Infinity:Math.abs(y(mins(t))-q.y);if(distance<best){best=distance;k=j;}});
-const a=actualData[i],c=data[i];
-const delta=a.times[k]===null||c.times[k]===null?null:c.offsets[k]-a.offsets[k];
-const difference=delta===null?'':`<br>Difference: ${delta===0?'same time':(delta>0?'+':'−')+Math.floor(Math.abs(delta)/60)+'h '+String(Math.abs(delta)%60).padStart(2,'0')+'m'}`;
-tip.innerHTML=`${formattedDate(data[i].date)}<br><span style="color:${colors[k]}">●</span> ${names[k]}<br>Actual: <strong>${displayTime(a,k)}</strong><br>Comparison: <strong>${displayTime(c,k)}</strong>${difference}`;tip.hidden=false;const r=svg.parentElement.getBoundingClientRect();const sx=svg.parentElement.scrollLeft;tip.style.left=Math.max(sx,Math.min(e.clientX-r.left+sx+16,sx+r.width-tip.offsetWidth-8))+'px';tip.style.top=Math.max(0,e.clientY-r.top-tip.offsetHeight-15)+'px';}
+function inspect(e){
+ if(!data.length)return;
+ // The pointer's place on the chart, and the day under it.
+ const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;
+ const q=p.matrixTransform(svg.getScreenCTM().inverse());
+ if(q.x<L||q.x>W-R||q.y<T||q.y>H-B){tip.hidden=true;return;}
+ const i=Math.max(0,Math.min(data.length-1,Math.round((q.x-L)/pw*(data.length-1))));
+ const a=actualData[i],c=data[i];
+ // The event whose line is nearest.
+ let k=0,best=Infinity;
+ for(const row of [a,c])row.times.forEach((t,j)=>{
+  const distance=t===null?Infinity:Math.abs(y(mins(t))-q.y);
+  if(distance<best){best=distance;k=j;}
+ });
+ const delta=a.times[k]===null||c.times[k]===null?null:c.offsets[k]-a.offsets[k];
+ const difference=delta===null?'':`<br>Difference: ${delta===0?'same time':(delta>0?'+':'−')+Math.floor(Math.abs(delta)/60)+'h '+String(Math.abs(delta)%60).padStart(2,'0')+'m'}`;
+ tip.innerHTML=`${formattedDate(a.date)}<br><span style="color:${colors[k]}">●</span> ${names[k]}`
+  +`<br>Actual: <strong>${displayTime(a,k)}</strong><br>Comparison: <strong>${displayTime(c,k)}</strong>${difference}`;
+ tip.hidden=false;
+ // Beside the pointer, but inside the part of the chart on screen.
+ const wrap=svg.parentElement,r=wrap.getBoundingClientRect(),sx=wrap.scrollLeft;
+ tip.style.left=Math.max(sx,Math.min(e.clientX-r.left+sx+16,sx+r.width-tip.offsetWidth-8))+'px';
+ tip.style.top=Math.max(0,e.clientY-r.top-tip.offsetHeight-15)+'px';
+}
 svg.addEventListener('pointermove',inspect);
 let tapped=false;
 svg.addEventListener('pointerdown',e=>{tapped=true;inspect(e);});
