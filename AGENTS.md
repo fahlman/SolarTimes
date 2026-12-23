@@ -1,1 +1,1 @@
-../AGENTS.md
+/Users/ryan/Developer/AGENTS.md
