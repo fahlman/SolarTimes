@@ -75,7 +75,9 @@ async function ui(mode,context){
  const wrap=elements.chart.parentElement=Object.assign(new Element(),{getBoundingClientRect:()=>({left:0,top:0,width:1200}),scrollLeft:0,scrollWidth:1200,clientWidth:1200,insertBefore(e){pinnedAxis=e;e.parentElement=wrap;}});
  let csvBlob=null;
  let success,failure;
- const ctx={...context,document:{querySelector:find,getElementById:id=>find('#'+id),createElement:()=>new Element(),createElementNS:()=>new Element()},navigator:{geolocation:{getCurrentPosition:(ok,no)=>{success=ok;failure=no}}},URL:{createObjectURL:blob=>{csvBlob=blob;return 'blob:test';},revokeObjectURL(){}},Blob,console};
+ const calls={calculateYear:0,convertYear:0},ZoneMath={...context.ZoneMath};
+ for(const name of Object.keys(calls))ZoneMath[name]=(...args)=>{calls[name]++;return context.ZoneMath[name](...args);};
+ const ctx={...context,ZoneMath,document:{querySelector:find,getElementById:id=>find('#'+id),createElement:()=>new Element(),createElementNS:()=>new Element()},navigator:{geolocation:{getCurrentPosition:(ok,no)=>{success=ok;failure=no}}},URL:{createObjectURL:blob=>{csvBlob=blob;return 'blob:test';},revokeObjectURL(){}},Blob,console};
  const pageEvents={},radios=['seasonal','standard','daylight'].map(value=>Object.assign(new Element(),{value,checked:value==='seasonal'}));
  const controls=[...['use-location','clock-12','day','actual-zone','actual-dst','zone'].map(id=>elements[id]),...radios];
  ctx.addEventListener=(type,fn)=>pageEvents[type]=fn;ctx.document.querySelectorAll=()=>controls;
@@ -171,8 +173,13 @@ async function ui(mode,context){
  // The page's Clear button also hides times left on show.
  tap();elements['clear-date'].onclick();assert.equal(elements.tip.hidden,true);cleared();
  elements.day.value='2026-01-15';elements.day.listeners.change();
+ // Another date in the same year only moves the selection. A comparison setting leaves Actual alone.
+ const {calculateYear,convertYear}=calls,file=csvBlob;
+ elements.day.value='2026-03-01';elements.day.listeners.change();assert.equal(elements.selected.textContent,'March 1, 2026');
+ assert.equal(calls.convertYear,convertYear);assert.equal(csvBlob,file);
  const actualBefore=elements['actual-noon'].textContent,actualZone=elements['actual-zone'].value;
  elements.zone.value='America/Phoenix';elements.zone.listeners.change();
+ assert.equal(calls.calculateYear,calculateYear);assert.equal(calls.convertYear,convertYear+1);assert.notEqual(csvBlob,file);
  assert.equal(elements['actual-noon'].textContent,actualBefore);assert.equal(elements['actual-zone'].value,actualZone);
  const paths=chartPaths();
  assert.equal(paths.length,6);assert.equal(paths.filter(e=>e.attrs['stroke-dasharray']).length,3);
