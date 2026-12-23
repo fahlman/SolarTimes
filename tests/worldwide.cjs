@@ -36,6 +36,26 @@ assert.deepEqual(Array.from(z.daylightDurations('2026-11-04','America/Denver',39
 assert.deepEqual(Array.from(z.daylightDurations('2026-11-04','America/Denver',39.7392,-104.9903,'daylight')),[16073,21262,49065]);
 assert.deepEqual(Array.from(z.daylightDurations('2026-06-21','UTC',90,0)),[43200,43200,0]);
 assert.deepEqual(Array.from(z.daylightDurations('2026-12-21','UTC',90,0)),[0,0,86400]);
+// Standard time keeps one offset all year, even where the higher one lasts most of it.
+for(const [zone,year,minutes] of [['Africa/Casablanca',2023,0],['America/Santiago',2017,-240],['America/New_York',2026,-300],['Australia/Sydney',2026,600],['Pacific/Fakaofo',2012,780],['Pacific/Apia',2012,780]])
+ for(let ms=Date.UTC(year,0,1);ms<Date.UTC(year+1,0,1);ms+=86400000){const date=new Date(ms).toISOString().slice(0,10);assert.equal(z.standardOffset(date,zone),minutes,`${zone} ${date}`);}
+// Casey Station has no daylight saving, but moved its clocks back 3 hours at 13:00 UTC on March 13, 2021. Each side of
+// that moment has its own standard time, on the date its clocks showed.
+for(const [time,policy,minutes,local] of [
+ ['12:59:59','seasonal',660,'2021-03-13T23:59:59'],['12:59:59','standard',660,'2021-03-13T23:59:59'],['12:59:59','daylight',720,'2021-03-14T00:59:59'],
+ ['13:00:00','seasonal',480,'2021-03-13T21:00:00'],['13:00:00','standard',480,'2021-03-13T21:00:00'],['13:00:00','daylight',540,'2021-03-13T22:00:00'],
+ ['13:30:00','seasonal',480,'2021-03-13T21:30:00'],['13:30:00','standard',480,'2021-03-13T21:30:00'],['13:30:00','daylight',540,'2021-03-13T22:30:00'],
+]){
+ const [event]=z.convertYear([{date:'2021-03-13',instants:[Date.parse(`2021-03-13T${time}Z`)]}],'Antarctica/Casey',policy);
+ assert.deepEqual([event.offsets[0],event.localDates[0]+'T'+event.times[0]],[minutes,local],`${time} ${policy}`);
+}
+// The days around it begin and end with the clocks too, so standard time changes no daylight total there.
+for(const date of ['2021-03-12','2021-03-13','2021-03-14','2021-03-15'])
+ assert.deepEqual(z.daylightDurations(date,'Antarctica/Casey',-66.28,110.53,'standard'),z.daylightDurations(date,'Antarctica/Casey',-66.28,110.53,'seasonal'),date);
+// Fakaofo skipped December 30, 2011, by changing zone, not for daylight saving, so every policy keeps its dates.
+assert.equal(z.daylight('2012-05-15','Pacific/Fakaofo'),false);
+for(const policy of ['seasonal','standard','daylight'])for(const d of z.convertYear(z.calculateYear(2012,'Pacific/Fakaofo',-9.38,-171.22),'Pacific/Fakaofo',policy))
+ assert.deepEqual(Array.from(d.localDates),[d.date,d.date,d.date],`${policy} ${d.date}`);
 const wrapped=z.convertYear(actual,'Pacific/Kiritimati');assert(wrapped.some(d=>d.localDates[2]>d.date));
 // Execute the actual UI controller with synthetic geolocation callbacks.
 class Element{
