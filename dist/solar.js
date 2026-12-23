@@ -25,17 +25,18 @@ function solarPosition(jd){
 }
 function solarTimesUTC(date,latitude,longitude){
  const jd=julianDate(Date.parse(date+'T00:00:00Z'));
- function transit(sampleJD,rising){
-  const p=solarPosition(sampleJD),lat=rad(latitude),dec=rad(p.declination);
-  const cosine=(horizonCosine-Math.sin(lat)*Math.sin(dec))/(Math.cos(lat)*Math.cos(dec));
-  if(cosine < -1 || cosine > 1)return null;
-  const angle=deg(Math.acos(cosine))*(rising?1:-1);
-  return 720-4*(longitude+angle)-p.equation;
- }
- // Re-evaluate the solar position at each estimated event time.
- function event(rising){const first=transit(jd,rising);return first===null?null:transit(jd+first/1440,rising);}
  let noon=720-4*longitude-solarPosition(jd-longitude/360).equation;
  for(let i=0;i<2;i++)noon=720-4*longitude-solarPosition(jd+noon/1440).equation;
+ // If the sun is up at solar noon and down at the midnight on that side of it, it crosses the horizon once in between. Halve
+ // the gap until the moment is known to a tenth of a second. A night or day of only a minute or two, at the very edge of
+ // polar day or night, is left out.
+ const isUp=minutes=>isDaylight(Date.parse(date+'T00:00:00Z')+minutes*60000,latitude,longitude);
+ function event(rising){
+  let up=noon,down=noon+(rising?-720:720);
+  if(!isUp(up)||isUp(down))return null;
+  while(Math.abs(up-down)>1/600){const middle=(up+down)/2;if(isUp(middle))up=middle;else down=middle;}
+  return up;
+ }
  return [event(true),noon,event(false)];
 }
 function isDaylight(ms,latitude,longitude){

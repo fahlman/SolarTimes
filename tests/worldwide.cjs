@@ -21,6 +21,22 @@ assert.equal(z.calculateYear(2028,'UTC',0,0).length,366);
 // In a Reykjavik summer, sunset slips past midnight: one date has none, and another has two and keeps the first.
 const iceland=new Map(z.convertYear(z.calculateYear(2026,'Atlantic/Reykjavik',64.1466,-21.9426),'Atlantic/Reykjavik').map(d=>[d.date,d.times[2]]));
 assert.equal(iceland.get('2026-06-15'),null);assert(iceland.get('2026-06-29').startsWith('00:'));assert(iceland.get('2026-06-30').startsWith('23:'));
+// Sunrise and sunset take turns all year, so none is missed or made up around the start and end of polar day and night.
+// At each one, the sun crosses the horizon within a second.
+for(const [place,lat,lon] of [['Longyearbyen',78.22,15.65],['Tromsø',69.65,18.96],['Utqiagvik',71.29,-156.79],['McMurdo',-77.85,166.67],['Rothera',-67.57,-68.13],['Fairbanks',64.84,-147.72]]){
+ const events=[];
+ for(let day=Date.UTC(2024,0,1);day<Date.UTC(2028,0,1);day+=86400000){
+  const [sunrise,,sunset]=context.SolarMath.solarTimesUTC(new Date(day).toISOString().slice(0,10),lat,lon);
+  if(sunrise!==null)events.push([day+sunrise*60000,'sunrise']);if(sunset!==null)events.push([day+sunset*60000,'sunset']);
+ }
+ events.sort((a,b)=>a[0]-b[0]);
+ for(let i=1;i<events.length;i++)assert.notEqual(events[i][1],events[i-1][1],`${place}: two of these in a row, the second on ${new Date(events[i][0]).toISOString()}`);
+ for(const [at,kind] of events)assert.deepEqual([-1000,1000].map(ms=>context.SolarMath.isDaylight(at+ms,lat,lon)),kind==='sunrise'?[false,true]:[true,false],`${place}: ${kind} on ${new Date(at).toISOString()}`);
+}
+// On May 11, 2027, polar day begins in Utqiagvik, and the sun no longer sets.
+assert.equal(context.SolarMath.solarTimesUTC('2027-05-11',71.29,-156.79)[2],null);
+// On February 15, 2026, the sun is up for only half an hour in Longyearbyen.
+assert(context.SolarMath.solarTimesUTC('2026-02-15',78.22,15.65).every(minutes=>minutes!==null));
 const days=z.calculateYear(2026,'America/Denver',39.7392,-104.9903),actual=z.convertYear(days,'America/Denver');
 const comparison=z.convertYear(days,'Pacific/Honolulu');
 const day=actual.findIndex(d=>d.date==='2026-07-15');
