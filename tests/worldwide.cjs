@@ -121,6 +121,31 @@ async function ui(mode,context){
  assert(!/AM|PM/.test(elements.rise.textContent));
  elements.zone.value='America/New_York';elements.zone.listeners.change();
  elements.day.value='2026-01-15';elements.day.listeners.change();
+ // A half-typed date reads as empty; it must not clear the selection. Leaving the field shows the selected date again.
+ elements.day.value='';elements.day.validity={valid:false,badInput:true};elements.day.listeners.input();
+ ctx.document.activeElement=elements.day;elements.day.listeners.blur();assert.equal(elements.day.value,'','switching windows');
+ ctx.document.activeElement=null;elements.day.listeners.blur();assert.equal(elements.day.value,'2026-01-15');assert.equal(elements.selected.textContent,'January 15, 2026');
+ elements.day.value='';elements.day.validity={valid:true,badInput:false};elements.day.listeners.blur();assert.equal(elements.selected.textContent,'—');
+ // After Clear there is no date to show again.
+ elements.day.validity={valid:false,badInput:true};elements.day.listeners.blur();assert.equal(elements.day.value,'');assert.equal(elements.selected.textContent,'—');elements.day.validity={valid:true,badInput:false};
+ // Tapping the chart leaves the field too, and keeps the times it shows: after Clear, on the first tap after the field
+ // was emptied part by part, which sends no event, with a half-typed date, and after the browser's own Clear.
+ const tap=()=>{elements.tip.hidden=true;elements.chart.listeners.pointerdown({clientX:650,clientY:300});elements.day.listeners.blur();assert.equal(elements.tip.hidden,false);};
+ const typed=(value,badInput=false)=>{elements.day.value=value;elements.day.validity={valid:!badInput,badInput};};
+ const show=()=>{typed('2026-01-15');elements.day.listeners.change();assert.equal(elements.selected.textContent,'January 15, 2026');assert.equal(elements.prev.disabled,false);};
+ const cleared=()=>{for(const id of ['selected','rise','noon','set','actual-rise','before-noon','night'])assert.equal(elements[id].textContent,'—',id);assert.equal(elements.day.value,'');assert(elements.prev.disabled&&elements.next.disabled);};
+ tap();cleared();
+ show();typed('',true);elements.day.listeners.input();typed('');tap();cleared();
+ show();typed('',true);tap();assert.equal(elements.day.value,'2026-01-15');assert.equal(elements.selected.textContent,'January 15, 2026');
+ // The browser's own Clear acts at once, and what follows leaves it cleared. Some browsers only send change.
+ for(const events of [['input','change','blur'],['change','blur']]){
+  show();typed('');elements.tip.hidden=false;elements.day.listeners[events[0]]();cleared();assert.equal(elements.tip.hidden,true);
+  for(const event of events.slice(1))elements.day.listeners[event]();
+  cleared();tap();cleared();
+ }
+ // The page's Clear button also hides times left on show.
+ tap();elements['clear-date'].onclick();assert.equal(elements.tip.hidden,true);cleared();
+ elements.day.value='2026-01-15';elements.day.listeners.change();
  const actualBefore=elements['actual-noon'].textContent,actualZone=elements['actual-zone'].value;
  elements.zone.value='America/Phoenix';elements.zone.listeners.change();
  assert.equal(elements['actual-noon'].textContent,actualBefore);assert.equal(elements['actual-zone'].value,actualZone);
