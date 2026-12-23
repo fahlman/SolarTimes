@@ -57,6 +57,7 @@ assert.equal(z.daylight('2012-05-15','Pacific/Fakaofo'),false);
 for(const policy of ['seasonal','standard','daylight'])for(const d of z.convertYear(z.calculateYear(2012,'Pacific/Fakaofo',-9.38,-171.22),'Pacific/Fakaofo',policy))
  assert.deepEqual(Array.from(d.localDates),[d.date,d.date,d.date],`${policy} ${d.date}`);
 const wrapped=z.convertYear(actual,'Pacific/Kiritimati');assert(wrapped.some(d=>d.localDates[2]>d.date));
+const html=fs.readFileSync('dist/index.html','utf8');
 // Execute the actual UI controller with synthetic geolocation callbacks.
 class Element{
  constructor(){this.value='';this.checked=false;this.children=[];this.dataset={};this.listeners={};this.validity={valid:true};this.attrs={};this.style={};this.offsetWidth=180;this.offsetHeight=70;}
@@ -64,7 +65,9 @@ class Element{
 }
 async function ui(mode,context){
  const {id:browserZone,fallback}=context.ZoneMath.browserZone();
- const elements={};for(const id of ['before-noon','after-noon','night','actual-before-noon','actual-after-noon','actual-night','actual-zone','actual-dst','actual-rise','actual-noon','actual-set','today','clear-date','clock-12','zone','clock-policy','use-location','chart','tip','day','selected','rise','noon','set','prev','next','download','location-name','location-status','solid-lines','page'])elements[id]=new Element();
+ // The page's own ids, so the script and the page can't drift apart. Asking for anything else fails.
+ const elements=Object.fromEntries(Array.from(html.matchAll(/\bid="([^"]+)"/g),([,id])=>[id,new Element()])),settings=new Element();
+ const find=selector=>{const found=selector==='.settings'?settings:elements[selector.slice(1)];if(!found)throw new Error(`dist/index.html has no ${selector}`);return found;};
  elements['use-location'].checked=true;
  elements.chart.createSVGPoint=()=>({x:0,y:0,matrixTransform(){return this}});
  elements.chart.getScreenCTM=()=>({inverse(){return {}}});
@@ -72,7 +75,7 @@ async function ui(mode,context){
  const wrap=elements.chart.parentElement=Object.assign(new Element(),{getBoundingClientRect:()=>({left:0,top:0,width:1200}),scrollLeft:0,scrollWidth:1200,clientWidth:1200,insertBefore(e){pinnedAxis=e;e.parentElement=wrap;}});
  let csvBlob=null;
  let success,failure;
- const ctx={...context,document:{querySelector:s=>elements[s.slice(1)]??new Element(),getElementById:id=>elements[id],createElement:()=>new Element(),createElementNS:()=>new Element()},navigator:{geolocation:{getCurrentPosition:(ok,no)=>{success=ok;failure=no}}},URL:{createObjectURL:blob=>{csvBlob=blob;return 'blob:test';},revokeObjectURL(){}},Blob,console};
+ const ctx={...context,document:{querySelector:find,getElementById:id=>find('#'+id),createElement:()=>new Element(),createElementNS:()=>new Element()},navigator:{geolocation:{getCurrentPosition:(ok,no)=>{success=ok;failure=no}}},URL:{createObjectURL:blob=>{csvBlob=blob;return 'blob:test';},revokeObjectURL(){}},Blob,console};
  const pageEvents={},radios=['seasonal','standard','daylight'].map(value=>Object.assign(new Element(),{value,checked:value==='seasonal'}));
  const controls=[...['use-location','clock-12','day','actual-zone','actual-dst','zone'].map(id=>elements[id]),...radios];
  ctx.addEventListener=(type,fn)=>pageEvents[type]=fn;ctx.document.querySelectorAll=()=>controls;
@@ -171,7 +174,7 @@ async function ui(mode,context){
  const actualBefore=elements['actual-noon'].textContent,actualZone=elements['actual-zone'].value;
  elements.zone.value='America/Phoenix';elements.zone.listeners.change();
  assert.equal(elements['actual-noon'].textContent,actualBefore);assert.equal(elements['actual-zone'].value,actualZone);
- const paths=elements.chart.children.filter(e=>e.attrs.style&&/stroke:/.test(e.attrs.style)&&e.attrs.fill==='none');
+ const paths=chartPaths();
  assert.equal(paths.length,6);assert.equal(paths.filter(e=>e.attrs['stroke-dasharray']).length,3);
  elements.zone.value='America/New_York';elements.zone.listeners.change();
  elements['clock-policy'].listeners.change({target:{value:'standard'}});
@@ -218,8 +221,7 @@ async function ui(mode,context){
  return elements;
 }
 // Every block the page hides until it has a location.
-const html=fs.readFileSync('dist/index.html','utf8');
-assert(html.includes('<div class="settings" hidden>'));assert(html.includes('<span id="solid-lines">'));
+assert(html.includes('<div class="settings" hidden>'));
 assert(/JavaScript/.test(html.match(/id="location-status"[^>]*>([^<]*)/)[1]));
 assert(html.includes('prefers-color-scheme:dark'));
 // A browser can put old choices back after the script has read them. Firefox decides that as it reads each control,
