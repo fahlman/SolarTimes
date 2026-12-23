@@ -7,6 +7,7 @@
 (function(root){
 'use strict';
 const rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI;
+const horizonCosine=Math.cos(rad(90.833)),julianDate=ms=>ms/86400000+2440587.5;
 function solarPosition(jd){
  const t=(jd-2451545)/36525;
  const l=((280.46646+t*(36000.76983+.0003032*t))%360+360)%360;
@@ -23,10 +24,10 @@ function solarPosition(jd){
  return {declination,equation};
 }
 function solarTimesUTC(date,latitude,longitude){
- const jd=Date.parse(date+'T00:00:00Z')/86400000+2440587.5;
+ const jd=julianDate(Date.parse(date+'T00:00:00Z'));
  function transit(sampleJD,rising){
   const p=solarPosition(sampleJD),lat=rad(latitude),dec=rad(p.declination);
-  const cosine=(Math.cos(rad(90.833))-Math.sin(lat)*Math.sin(dec))/(Math.cos(lat)*Math.cos(dec));
+  const cosine=(horizonCosine-Math.sin(lat)*Math.sin(dec))/(Math.cos(lat)*Math.cos(dec));
   if(cosine < -1 || cosine > 1)return null;
   const angle=deg(Math.acos(cosine))*(rising?1:-1);
   return 720-4*(longitude+angle)-p.equation;
@@ -38,10 +39,10 @@ function solarTimesUTC(date,latitude,longitude){
  return [event(true),noon,event(false)];
 }
 function isDaylight(ms,latitude,longitude){
- const sun=solarPosition(ms/86400000+2440587.5);
+ const sun=solarPosition(julianDate(ms));
  const hourAngle=rad((ms%86400000)/240000+longitude+sun.equation/4-180);
  const lat=rad(latitude),dec=rad(sun.declination);
- return Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(hourAngle)>=Math.cos(rad(90.833));
+ return Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(hourAngle)>=horizonCosine;
 }
 root.SolarMath={isDaylight,solarTimesUTC};
 })(typeof module!=='undefined'?module.exports:window);
