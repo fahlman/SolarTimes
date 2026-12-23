@@ -45,4 +45,4 @@ function isDaylight(ms,latitude,longitude){
  return Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(hourAngle)>=horizonCosine;
 }
 root.SolarMath={isDaylight,solarTimesUTC};
-})(typeof module!=='undefined'?module.exports:window);
+})(window);

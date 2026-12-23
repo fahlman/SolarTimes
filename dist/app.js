@@ -1,5 +1,5 @@
 'use strict';
-(async()=>{
+try{
 const zone=document.querySelector('#zone'),policy=document.querySelector('#clock-policy'),useLocation=document.querySelector('#use-location');
 const {id:browserZone,fallback:zoneFallback}=ZoneMath.browserZone();
 const page=document.querySelector('#page'),status=document.querySelector('#location-status');
@@ -16,7 +16,6 @@ let chartYear=Math.max(2007,Math.min(2100,Number(today.slice(0,4))));
 let actualData=[],data=[];
 let clockPolicy='seasonal';
 document.querySelector('#actual-zone').value=browserZone;
-const abbreviation=(d,k=1)=>d.offsets[k]===null?'':ZoneMath.utcLabel(d.offsets[k]);
 const svg=document.querySelector('#chart'),tip=document.querySelector('#tip'),input=document.querySelector('#day');
 const twelveHour=document.querySelector('#clock-12');
 function clock(t,seconds=true){
@@ -63,7 +62,7 @@ const paths=[];
 for(let k=0;k<3;k++)paths.push(el('path',{d:'',fill:'none',style:'stroke:'+colors[k],'stroke-width':2.4,'stroke-dasharray':'8 5','stroke-linejoin':'round','stroke-linecap':'round'}));
 const guide=el('line',{x1:L,x2:L,y1:T,y2:H-B,class:'guide','stroke-width':1,'stroke-dasharray':'4 5'});
 const dots=[...colors,...colors].map((c,i)=>el('circle',{r:i<3?5:4,style:i<3?`fill:${c};stroke:var(--card)`:`fill:var(--card);stroke:${c}`,'stroke-width':2}));
-el('rect',{x:L,y:T,width:pw,height:ph,fill:'transparent',id:'hit'});
+el('rect',{x:L,y:T,width:pw,height:ph,fill:'transparent'});
 let selected=0,selectedDate=today;
 let selectionCleared=false;
 const formattedDate=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
@@ -98,8 +97,8 @@ function dayShift(row,k){
  const shift=Math.round((Date.parse(row.localDates[k])-Date.parse(row.date))/86400000);
  return shift?` (${shift>0?'+':''}${shift} day${Math.abs(shift)===1?'':'s'})`:'';
 }
-const csvTime=(row,k)=>row.times[k]===null?'—':row.times[k]+' '+abbreviation(row,k)+dayShift(row,k);
-function displayTime(row,k){return clock(row.times[k])+(row.times[k]?' '+abbreviation(row,k)+dayShift(row,k):'');}
+const csvTime=(row,k)=>row.times[k]===null?'—':row.times[k]+' '+ZoneMath.utcLabel(row.offsets[k])+dayShift(row,k);
+function displayTime(row,k){return clock(row.times[k])+(row.times[k]?' '+ZoneMath.utcLabel(row.offsets[k])+dayShift(row,k):'');}
 
 function inspect(e){if(!data.length)return;const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());if(q.x<L||q.x>W-R||q.y<T||q.y>H-B){tip.hidden=true;return}const i=Math.max(0,Math.min(data.length-1,Math.round((q.x-L)/pw*(data.length-1))));let k=0,best=Infinity;
 for(const row of [actualData[i],data[i]])row.times.forEach((t,j)=>{const distance=t===null?Infinity:Math.abs(y(mins(t))-q.y);if(distance<best){best=distance;k=j;}});
@@ -131,10 +130,9 @@ function applyDateInput(){
  // as well as change; an empty date is a valid cleared selection.
  // A half-typed date also reads as empty, but isn't cleared: leave it alone until it is finished.
  if(!target){if(!input.validity.badInput)clearDateSelection();return;}
- const year=Number(target.slice(0,4));
- if(!input.validity.valid||!/^\d{4}-\d{2}-\d{2}$/.test(target)||year<2007||year>2100)return;
+ if(!input.validity.valid)return;
  if(!selectionCleared&&target===data[selected].date)return;
- chartYear=year;selectionCleared=false;updateZone(target);
+ chartYear=Number(target.slice(0,4));selectionCleared=false;updateZone(target);
  tip.hidden=true;
 }
 input.addEventListener('input',applyDateInput);
@@ -160,9 +158,8 @@ svg.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();select(selected+(e.key==='ArrowRight'?1:-1))}if(e.key==='Home'){e.preventDefault();select(0)}if(e.key==='End'){e.preventDefault();select(data.length-1)}
 });
-function updateZone(targetDate){
+function updateZone(targetDate=selectedDate){
     if(latitude===null)return;
-    if(typeof targetDate!=='string')targetDate=selectedDate;
     const days=ZoneMath.calculateYear(chartYear,browserZone,latitude,longitude);
     actualData=ZoneMath.convertYear(days,browserZone);
     data=ZoneMath.convertYear(days,zone.value,clockPolicy);
@@ -234,4 +231,4 @@ addEventListener('pagehide',e=>{if(e.persisted)askForFreshStart(false);});
 addEventListener('pageshow',e=>{if(e.persisted)askForFreshStart(true);});
 document.querySelector('.settings').hidden=false;
 requestLocation();
-})().catch(e=>{document.querySelector('#location-status').textContent='The chart could not load. Please refresh to try again.';console.error(e)});
+}catch(e){document.querySelector('#location-status').textContent='The chart could not load. Please refresh to try again.';console.error(e)}
