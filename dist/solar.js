@@ -25,31 +25,18 @@ function solarPosition(jd){
 }
 function solarTimesUTC(date,latitude,longitude){
  const jd=julianDate(Date.parse(date+'T00:00:00Z'));
- function transit(sampleJD,rising){
-  const p=solarPosition(sampleJD),lat=rad(latitude),dec=rad(p.declination);
-  const cosine=(horizonCosine-Math.sin(lat)*Math.sin(dec))/(Math.cos(lat)*Math.cos(dec));
-  // Where the sun doesn't cross the horizon, this is when it comes closest: solar noon, or midnight on that side of it.
-  const angle=deg(Math.acos(Math.max(-1,Math.min(1,cosine))))*(rising?1:-1);
-  return {minutes:720-4*(longitude+angle)-p.equation,crosses:Math.abs(cosine)<=1};
- }
- // The sun crosses the horizon between solar noon and the midnight on that side only if it's up at one and down at the
- // other. Estimates alone can't tell: near the start and end of polar day or night, they can miss a crossing that comes
- // hours later, or find one the sun just fails to make.
- const isUp=minutes=>isDaylight(Date.parse(date+'T00:00:00Z')+minutes*60000,latitude,longitude);
- // Re-evaluate the solar position at each estimated event time. A crossing found from where the sun comes closest is
- // still rough, so it's worked out once more from there.
- function event(rising){
-  if(!isUp(noon)||isUp(noon+(rising?-720:720)))return null;
-  let estimate=transit(jd,rising),found=null;
-  for(let i=0;i<4;i++){
-   const next=transit(jd+estimate.minutes/1440,rising);
-   if(next.crosses){found=next.minutes;if(estimate.crosses)return found;}
-   estimate=next;
-  }
-  return found??estimate.minutes;
- }
  let noon=720-4*longitude-solarPosition(jd-longitude/360).equation;
  for(let i=0;i<2;i++)noon=720-4*longitude-solarPosition(jd+noon/1440).equation;
+ // If the sun is up at solar noon and down at the midnight on that side of it, it crosses the horizon once in between. Halve
+ // the gap until the moment is known to a tenth of a second. A night or day of only a minute or two, at the very edge of
+ // polar day or night, is left out.
+ const isUp=minutes=>isDaylight(Date.parse(date+'T00:00:00Z')+minutes*60000,latitude,longitude);
+ function event(rising){
+  let up=noon,down=noon+(rising?-720:720);
+  if(!isUp(up)||isUp(down))return null;
+  while(Math.abs(up-down)>1/600){const middle=(up+down)/2;if(isUp(middle))up=middle;else down=middle;}
+  return up;
+ }
  return [event(true),noon,event(false)];
 }
 function isDaylight(ms,latitude,longitude){
