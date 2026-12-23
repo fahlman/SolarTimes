@@ -10,13 +10,16 @@ for(const item of ZoneMath.list()){
 }
 zone.value=browserZone;
 if(zoneFallback)document.querySelector('#solid-lines').textContent='UTC';
+const svg=document.querySelector('#chart'),tip=document.querySelector('#tip'),input=document.querySelector('#day');
 const today=ZoneMath.dateAt(Date.now(),browserZone);
-let chartYear=Math.max(2007,Math.min(2100,Number(today.slice(0,4))));
+// The selected date, within the years the date field allows, and whether Clear has hidden it.
+// The year and the row on show always follow from the date.
+let selectedDate=today<input.min?input.min:today>input.max?input.max:today,selectionCleared=false;
+const selectedYear=()=>Number(selectedDate.slice(0,4)),selectedRow=()=>data.findIndex(d=>d.date===selectedDate);
 // Empty until the browser shares a location; there is no stand-in place.
 let actualData=[],data=[];
-let clockPolicy='seasonal';
+const clockPolicy=()=>policy.querySelector('input:checked').value;
 document.querySelector('#actual-zone').value=browserZone;
-const svg=document.querySelector('#chart'),tip=document.querySelector('#tip'),input=document.querySelector('#day');
 const twelveHour=document.querySelector('#clock-12');
 function clock(t,seconds=true){
  if(t===null)return '—';
@@ -54,7 +57,7 @@ function renderMonths(){
   label.textContent=new Date(actualData[i].date+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',timeZone:'UTC'});
  }
 }
-const dateAxisLabel=text(`Date · ${chartYear}`,{x:L+pw/2,y:H-5,'text-anchor':'middle',class:'axis-text','font-size':14});
+const dateAxisLabel=text('',{x:L+pw/2,y:H-5,'text-anchor':'middle',class:'axis-text','font-size':14});
 text('Clock time · actual / comparison',{transform:`translate(18 ${T+ph/2}) rotate(-90)`,'text-anchor':'middle',class:'axis-text','font-size':14});
 text('Clock time · actual / comparison',{transform:`translate(18 ${T+ph/2}) rotate(-90)`,'text-anchor':'middle',class:'axis-text','font-size':14},pinnedAxis);
 const actualPaths=colors.map(c=>el('path',{d:'',fill:'none',style:'stroke:'+c,'stroke-width':3,'stroke-linejoin':'round','stroke-linecap':'round'}));
@@ -63,35 +66,40 @@ for(let k=0;k<3;k++)paths.push(el('path',{d:'',fill:'none',style:'stroke:'+color
 const guide=el('line',{x1:L,x2:L,y1:T,y2:H-B,class:'guide','stroke-width':1,'stroke-dasharray':'4 5'});
 const dots=[...colors,...colors].map((c,i)=>el('circle',{r:i<3?5:4,style:i<3?`fill:${c};stroke:var(--card)`:`fill:var(--card);stroke:${c}`,'stroke-width':2}));
 el('rect',{x:L,y:T,width:pw,height:ph,fill:'transparent'});
-let selected=0,selectedDate=today;
-let selectionCleared=false;
 const formattedDate=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
 
-const durationIds=['before-noon','after-noon','night'];
-function renderDurations(date,prefix,timeZone,clockPolicy){
- const durations=ZoneMath.daylightDurations(date,timeZone,latitude,longitude,clockPolicy);
- durationIds.forEach((id,index)=>{
-  const seconds=durations[index];
-  document.getElementById(prefix+id).textContent=Math.floor(seconds/3600)+' h '+Math.floor(seconds/60)%60+' m '+seconds%60+' s';
- });
+const eventIds=['rise','noon','set'],durationIds=['before-noon','after-noon','night'];
+const readoutIds=['selected',...['actual-',''].flatMap(prefix=>[...eventIds,...durationIds].map(id=>prefix+id))];
+const duration=seconds=>Math.floor(seconds/3600)+' h '+Math.floor(seconds/60)%60+' m '+seconds%60+' s';
+// What each readout says about the selected date.
+function readouts(row){
+ const values={selected:formattedDate(selectedDate)};
+ for(const [prefix,rows,timeZone,choice] of [['actual-',actualData,browserZone,'seasonal'],['',data,zone.value,clockPolicy()]]){
+  const durations=ZoneMath.daylightDurations(selectedDate,timeZone,latitude,longitude,choice);
+  eventIds.forEach((id,k)=>values[prefix+id]=displayTime(rows[row],k));
+  durationIds.forEach((id,k)=>values[prefix+id]=duration(durations[k]));
+ }
+ return values;
 }
-function select(i){
-if(!data.length)return;
-selectionCleared=false;guide.setAttribute('visibility','visible');
-tip.hidden=true;selected=Math.max(0,Math.min(data.length-1,i));const d=data[selected],actual=actualData[selected];selectedDate=d.date;
-const actualDST=document.querySelector('#actual-dst');actualDST.indeterminate=false;actualDST.checked=ZoneMath.daylight(d.date,browserZone);
-renderDurations(d.date,'actual-',browserZone,'seasonal');
-renderDurations(d.date,'',zone.value,clockPolicy);
-input.value=d.date;document.querySelector('#selected').textContent=formattedDate(d.date);
-['rise','noon','set'].forEach((id,k)=>{
- document.getElementById(id).textContent=displayTime(d,k);
- document.getElementById('actual-'+id).textContent=displayTime(actual,k);
-});
-guide.setAttribute('x1',x(selected));guide.setAttribute('x2',x(selected));
-const wrap=svg.parentElement;
-if(wrap.scrollWidth>wrap.clientWidth)wrap.scrollLeft=x(selected)/W*svg.getBoundingClientRect().width-wrap.clientWidth/2;
-dots.forEach((dot,j)=>{const k=j%3,row=j<3?actual:d;dot.setAttribute('cx',x(selected));dot.setAttribute('visibility',row.times[k]===null?'hidden':'visible');if(row.times[k]!==null)dot.setAttribute('cy',y(mins(row.times[k])))});
-document.querySelector('#prev').disabled=selected===0;document.querySelector('#next').disabled=selected===data.length-1;
+// Draws the selection: the selected date, dashes after Clear, or nothing without a location.
+function showSelection(){
+ const located=data.length>0,shown=located&&!selectionCleared,row=shown?selectedRow():null,values=shown?readouts(row):{};
+ tip.hidden=true;
+ input.value=shown?selectedDate:'';
+ const actualDST=document.querySelector('#actual-dst');
+ actualDST.indeterminate=located&&!shown;actualDST.checked=shown&&ZoneMath.daylight(selectedDate,browserZone);
+ for(const id of readoutIds)document.getElementById(id).textContent=shown?values[id]:located?'—':'';
+ document.querySelector('#prev').disabled=!shown||row===0;document.querySelector('#next').disabled=!shown||row===data.length-1;
+ guide.setAttribute('visibility',shown?'visible':'hidden');
+ dots.forEach((dot,j)=>{
+  const time=shown?(j<3?actualData:data)[row].times[j%3]:null;
+  dot.setAttribute('visibility',time===null?'hidden':'visible');
+  if(time!==null){dot.setAttribute('cx',x(row));dot.setAttribute('cy',y(mins(time)));}
+ });
+ if(!shown)return;
+ guide.setAttribute('x1',x(row));guide.setAttribute('x2',x(row));
+ const wrap=svg.parentElement;
+ if(wrap.scrollWidth>wrap.clientWidth)wrap.scrollLeft=x(row)/W*svg.getBoundingClientRect().width-wrap.clientWidth/2;
 }
 function dayShift(row,k){
  const shift=Math.round((Date.parse(row.localDates[k])-Date.parse(row.date))/86400000);
@@ -116,12 +124,7 @@ svg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'||!tapped)tip.
 svg.parentElement.addEventListener('pointercancel',()=>tip.hidden=true);
 function clearDateSelection(){
  if(!data.length)return;
- input.value='';selectionCleared=true;tip.hidden=true;
- const actualDST=document.querySelector('#actual-dst');actualDST.checked=false;actualDST.indeterminate=true;
- guide.setAttribute('visibility','hidden');dots.forEach(dot=>dot.setAttribute('visibility','hidden'));
- document.querySelector('#selected').textContent='—';
- for(const id of ['rise','noon','set','actual-rise','actual-noon','actual-set',...durationIds,...durationIds.map(id=>'actual-'+id)])document.getElementById(id).textContent='—';
- document.querySelector('#prev').disabled=true;document.querySelector('#next').disabled=true;
+ selectionCleared=true;showSelection();
 }
 function applyDateInput(){
  if(!data.length)return;
@@ -131,7 +134,7 @@ function applyDateInput(){
  // A half-typed date also reads as empty, but isn't cleared: leave it alone until it is finished.
  if(!target){if(!input.validity.badInput)clearDateSelection();return;}
  if(!input.validity.valid)return;
- if(!selectionCleared&&target===data[selected].date)return;
+ if(!selectionCleared&&target===selectedDate)return;
  showDate(target);
 }
 input.addEventListener('input',applyDateInput);
@@ -144,18 +147,22 @@ input.addEventListener('blur',()=>{
  if(selectionCleared)tip.hidden=tipHidden;
  // A date left unfinished, or outside the years allowed, goes back to the one on show.
  // Switching windows also sends blur, but the field keeps the focus: leave what's typed.
- if(data.length&&document.activeElement!==input)input.value=selectionCleared?'':data[selected].date;
+ if(data.length&&document.activeElement!==input)input.value=selectionCleared?'':selectedDate;
 });
 document.querySelector('#today').onclick=()=>{
  if(!data.length)return;
  input.value=ZoneMath.dateAt(Date.now(),browserZone);applyDateInput();
 };
 document.querySelector('#clear-date').onclick=clearDateSelection;
-document.querySelector('#prev').onclick=()=>select(selected-1);document.querySelector('#next').onclick=()=>select(selected+1);
+// Moves to a row of the year on show, stopping at either end.
+function showRow(row){
+ if(data.length)showDate(data[Math.max(0,Math.min(data.length-1,row))].date);
+}
+document.querySelector('#prev').onclick=()=>showRow(selectedRow()-1);document.querySelector('#next').onclick=()=>showRow(selectedRow()+1);
 svg.addEventListener('keydown',e=>{
  // Combinations such as ⌘← (Back) belong to the browser.
  if(e.metaKey||e.ctrlKey||e.altKey)return;
- if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();select(selected+(e.key==='ArrowRight'?1:-1))}if(e.key==='Home'){e.preventDefault();select(0)}if(e.key==='End'){e.preventDefault();select(data.length-1)}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();showRow(selectedRow()+(e.key==='ArrowRight'?1:-1))}if(e.key==='Home'){e.preventDefault();showRow(0)}if(e.key==='End'){e.preventDefault();showRow(data.length-1)}
 });
 function drawLines(lines,rows){
  lines.forEach((path,k)=>{
@@ -167,23 +174,22 @@ function drawLines(lines,rows){
 // Each change does only the work it affects: a date in the year shown moves the selection, a comparison setting
 // updates Comparison, and a new year or location updates everything.
 function showDate(date){
- const year=Number(date.slice(0,4));
- if(year===chartYear){select(data.findIndex(d=>d.date===date));return;}
- chartYear=year;selectedDate=date;selectionCleared=false;updateYear();
+ const before=selectedYear();
+ selectedDate=date;selectionCleared=false;
+ if(selectedYear()===before)showSelection();else updateYear();
 }
 function updateYear(){
- actualData=ZoneMath.convertYear(ZoneMath.calculateYear(chartYear,browserZone,latitude,longitude),browserZone);
- selected=Math.max(0,actualData.findIndex(d=>d.date===selectedDate));
- renderMonths();dateAxisLabel.textContent=`Date · ${chartYear}`;
+ actualData=ZoneMath.convertYear(ZoneMath.calculateYear(selectedYear(),browserZone,latitude,longitude),browserZone);
+ renderMonths();dateAxisLabel.textContent=`Date · ${selectedYear()}`;
  drawLines(actualPaths,actualData);
  updateComparison();
 }
 function updateComparison(){
  if(!actualData.length)return;
- data=ZoneMath.convertYear(actualData,zone.value,clockPolicy);
+ data=ZoneMath.convertYear(actualData,zone.value,clockPolicy());
  drawLines(paths,data);
  updateDownload();
- if(selectionCleared)clearDateSelection();else select(selected);
+ showSelection();
 }
 function updateDownload(){
  const csv=['Date,Actual zone,Comparison zone,Event,Actual time,Comparison time,Comparison date',...data.flatMap((d,i)=>names.map((name,k)=>[d.date,browserZone,zone.value,name,csvTime(actualData[i],k),csvTime(d,k),d.localDates[k]??''].join(',')))].join('\r\n');
@@ -191,18 +197,16 @@ function updateDownload(){
  link.textContent=`Download all ${data.length} days (CSV) ↗`;
  if(link.dataset.objectUrl)URL.revokeObjectURL(link.dataset.objectUrl);
  link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));link.dataset.objectUrl=link.href;
- link.download=`solar-times-${chartYear}-${zone.value.replaceAll('/','-')}.csv`;
+ link.download=`solar-times-${selectedYear()}-${zone.value.replaceAll('/','-')}.csv`;
 }
-twelveHour.addEventListener('change',()=>{updateClock();if(selectionCleared)clearDateSelection();else select(selected);});
+twelveHour.addEventListener('change',()=>{updateClock();showSelection();});
 zone.addEventListener('change',updateComparison);
-policy.addEventListener('change',event=>{clockPolicy=event.target.value;updateComparison();});
+policy.addEventListener('change',updateComparison);
 // Removes everything computed from a location, so nothing stale stays on the page.
 function forgetLocation(){
  latitude=longitude=null;actualData=[];data=[];delete page.dataset.located;
  monthGroup.replaceChildren();[...actualPaths,...paths].forEach(path=>path.setAttribute('d',''));
- guide.setAttribute('visibility','hidden');dots.forEach(dot=>dot.setAttribute('visibility','hidden'));
- tip.hidden=true;tip.innerHTML='';input.value='';document.querySelector('#actual-dst').checked=false;
- for(const id of ['selected','rise','noon','set','actual-rise','actual-noon','actual-set',...durationIds,...durationIds.map(id=>'actual-'+id)])document.getElementById(id).textContent='';
+ tip.innerHTML='';showSelection();
  document.querySelector('#location-name').textContent='Solar Times';
  const link=document.querySelector('#download');
  if(link.dataset.objectUrl)URL.revokeObjectURL(link.dataset.objectUrl);

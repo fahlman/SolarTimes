@@ -69,6 +69,10 @@ async function ui(mode,context){
  const elements=Object.fromEntries(Array.from(html.matchAll(/\bid="([^"]+)"/g),([,id])=>[id,new Element()])),settings=new Element();
  const find=selector=>{const found=selector==='.settings'?settings:elements[selector.slice(1)];if(!found)throw new Error(`dist/index.html has no ${selector}`);return found;};
  elements['use-location'].checked=true;
+ for(const limit of ['min','max'])elements.day[limit]=html.match(new RegExp(`id="day"[^>]* ${limit}="([^"]+)"`))[1];
+ const radios=['seasonal','standard','daylight'].map(value=>Object.assign(new Element(),{value,checked:value==='seasonal'}));
+ elements['clock-policy'].querySelector=()=>radios.find(radio=>radio.checked);
+ const choosePolicy=value=>{for(const radio of radios)radio.checked=radio.value===value;elements['clock-policy'].listeners.change();};
  elements.chart.createSVGPoint=()=>({x:0,y:0,matrixTransform(){return this}});
  elements.chart.getScreenCTM=()=>({inverse(){return {}}});
  let pinnedAxis=null;
@@ -78,8 +82,7 @@ async function ui(mode,context){
  const calls={calculateYear:0,convertYear:0},ZoneMath={...context.ZoneMath};
  for(const name of Object.keys(calls))ZoneMath[name]=(...args)=>{calls[name]++;return context.ZoneMath[name](...args);};
  const ctx={...context,ZoneMath,document:{querySelector:find,getElementById:id=>find('#'+id),createElement:()=>new Element(),createElementNS:()=>new Element()},navigator:{geolocation:{getCurrentPosition:(ok,no)=>{success=ok;failure=no}}},URL:{createObjectURL:blob=>{csvBlob=blob;return 'blob:test';},revokeObjectURL(){}},Blob,console};
- const pageEvents={},radios=['seasonal','standard','daylight'].map(value=>Object.assign(new Element(),{value,checked:value==='seasonal'}));
- const controls=[...['use-location','clock-12','day','actual-zone','actual-dst','zone'].map(id=>elements[id]),...radios];
+ const pageEvents={},controls=[...['use-location','clock-12','day','actual-zone','actual-dst','zone'].map(id=>elements[id]),...radios];
  ctx.addEventListener=(type,fn)=>pageEvents[type]=fn;ctx.document.querySelectorAll=()=>controls;
  vm.createContext(ctx);vm.runInContext(fs.readFileSync('dist/app.js','utf8'),ctx);await new Promise(setImmediate);
  assert(success);
@@ -139,9 +142,9 @@ async function ui(mode,context){
  assert(elements.chart.children.some(e=>e.textContent==='12:00 PM'));
  assert(elements.chart.children.some(e=>e.textContent==='11:59 PM'));
  elements.zone.value='America/Denver';elements.zone.listeners.change();
- radios.forEach(radio=>radio.checked=radio.value==='daylight');elements['clock-policy'].listeners.change({target:radios[2]});
+ choosePolicy('daylight');
  comeBack();assert.equal(elements.zone.value,'America/Denver');assert.equal(elements['clock-12'].checked,true);assert.equal(radios[2].checked,true);
- radios.forEach(radio=>radio.checked=radio.value==='seasonal');elements['clock-policy'].listeners.change({target:radios[0]});
+ choosePolicy('seasonal');
  // The download is one fixed 24-hour format, whatever the clock setting.
  assert(!/ (AM|PM)\b/.test(await csvBlob.text()));assert(/\d\d:\d\d:\d\d UTC/.test(await csvBlob.text()));
  elements['clock-12'].checked=false;elements['clock-12'].listeners.change();
@@ -184,7 +187,7 @@ async function ui(mode,context){
  const paths=chartPaths();
  assert.equal(paths.length,6);assert.equal(paths.filter(e=>e.attrs['stroke-dasharray']).length,3);
  elements.zone.value='America/New_York';elements.zone.listeners.change();
- elements['clock-policy'].listeners.change({target:{value:'standard'}});
+ choosePolicy('standard');
  const fixedActual=elements['actual-noon'].textContent;
  elements.day.value='2026-07-15';elements.day.listeners.change();
  assert.notEqual(elements['actual-noon'].textContent,'—');assert.equal(elements['actual-dst'].checked,z.daylight(elements.day.value,elements['actual-zone'].value));
@@ -217,7 +220,7 @@ async function ui(mode,context){
  elements.chart.listeners.pointermove({clientX:650,clientY:300});assert.equal(elements.day.value,'');assert.equal(elements.tip.hidden,false);
  assert.equal(elements.day.value,'');assert.equal(elements.selected.textContent,'—');assert.equal(elements['actual-dst'].indeterminate,true);assert.equal(elements.prev.disabled,true);
  comeBack();
- elements['clock-policy'].listeners.change({target:{value:'standard'}});
+ choosePolicy('standard');
  elements.chart.listeners.keydown({key:'ArrowRight',preventDefault(){}});
  assert.notEqual(elements.day.value,'');assert.notEqual(elements.rise.textContent,'—');
  // The date field marks years outside 2007 to 2100 as invalid; they change nothing.
