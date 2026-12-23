@@ -18,9 +18,10 @@ Then visit http://localhost:8765.
 
 - `dist/index.html`: HTML and CSS.
 - `dist/app.js`: SVG chart, controls, hover interaction, and CSV export.
+- `dist/words.js`: the page's text in each language, and the choice of language.
 - `dist/solar.js`: astronomical calculations.
 - `dist/zones.js`: browser time zone rules, offset ordering, local-calendar solar events and daylight/night durations.
-- `tests/worldwide.cjs`: calculation and location-controller regression checks (`node tests/worldwide.cjs`).
+- `tests/worldwide.cjs`: calculation, location-controller and translation regression checks (`node tests/worldwide.cjs`).
 - `.openai/hosting.json`: existing Sites identity and static hosting configuration.
 
 [Calculation reference](https://gml.noaa.gov/grad/solcalc/calcdetails.html).
@@ -33,6 +34,12 @@ The page is live at <https://ryan.fahlsing.com/solar-times>, as a copy of the `d
 The page initially requests geolocation with “Use my location” checked. Coordinates remain in memory in the browser and are not uploaded or persisted. While location is unanswered, refused, unavailable or unchecked, the page asks for it and shows no results; there is no stand-in location. A browser may require interacting with the checkbox before showing its permission prompt.
 
 The initial time zone comes from `Intl.DateTimeFormat().resolvedOptions().timeZone`; it is the device setting, not a geographic lookup. If the browser reports no time zone, or one it can't use, the page uses UTC and says so. The comparison menu includes all `Intl.supportedValuesOf('timeZone')` identifiers plus fixed offsets UTC−12 through UTC+14, sorted by current offset then name. Modern browsers with `Intl.supportedValuesOf` are required. Browser time zone data may differ in freshness, and future legal changes cannot be predicted.
+
+## Languages
+
+The page follows the browser's preferred languages: English, German, Spanish, French, Italian, Japanese, Korean, Dutch, Brazilian Portuguese, Russian, and Simplified and Traditional Chinese. It uses the first one it has, or English. Dates, coordinates and 12-hour times follow the reader's region, always in the Gregorian calendar, and the CSV file uses the same language. Time zone names and the message shown without JavaScript stay in English. The translations are machine-written and haven't been checked by native speakers.
+
+The page is written in English, in `index.html` and `app.js`; `words.js` lists each string's translations. The regression check fails if a string lacks a language or an entry is no longer used.
 
 ## Actual and Comparison
 
