@@ -13,12 +13,19 @@ function browserZone(){
  return {id:'UTC',fallback:true};
 }
 function standardOffset(date,zone){
- // Standard-time comparison uses the lower of nearby seasonal offsets.
- // Actual automatic times always use Intl's offset at each event instant.
- const ms=Date.parse(date+'T12:00:00Z');
- return Math.min(...[-120,-60,0,60,120].map(d=>offset(ms+d*86400000,zone)));
+ return standardOffsetAt(Date.parse(date+'T12:00:00Z'),zone);
 }
-function daylight(date,zone){const ms=Date.parse(date+'T12:00:00Z');const delta=offset(ms,zone)-standardOffset(date,zone);return delta>0&&delta<=120;}
+function standardOffsetAt(ms,zone){
+ // Standard-time comparison uses the lower of nearby seasonal offsets. Look half a year each way: the higher one
+ // can last over 10 months, as in Morocco, and the lower one as little as 5 weeks, so look every 30 days.
+ // Actual automatic times always use Intl's offset at each event instant.
+ // Daylight saving moves clocks 2 hours at most. A bigger drop is a permanent change, as when Fakaofo skipped
+ // December 30, 2011, and counting it would put events on the wrong day. For the same reason, look from the event's
+ // own moment: on the day of such a change, the rest of that day can have another offset.
+ const current=offset(ms,zone);
+ return Math.min(...Array.from({length:13},(_,i)=>offset(ms+(i-6)*30*86400000,zone)).filter(nearby=>current-nearby<=120));
+}
+function daylight(date,zone){return offset(Date.parse(date+'T12:00:00Z'),zone)>standardOffset(date,zone);}
 function list(now=Date.now()){
  const names=new Set(Intl.supportedValuesOf('timeZone'));
  names.add(browserZone().id);names.add('UTC');
@@ -46,7 +53,7 @@ function calculateYear(year,zone,latitude,longitude){
  return result;
 }
 function comparisonOffset(ms,zone,policy){
- return policy==='seasonal'?offset(ms,zone):standardOffset(dateAt(ms,zone),zone)+(policy==='daylight'?60:0);
+ return policy==='seasonal'?offset(ms,zone):standardOffsetAt(ms,zone)+(policy==='daylight'?60:0);
 }
 function daylightDurations(date,zone,latitude,longitude,policy='seasonal'){
  const dayLength=86400000;
