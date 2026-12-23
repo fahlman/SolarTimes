@@ -49,6 +49,9 @@ async function ui(mode,context){
  let csvBlob=null;
  let success,failure;
  const ctx={...context,document:{querySelector:s=>elements[s.slice(1)]??new Element(),getElementById:id=>elements[id],createElement:()=>new Element(),createElementNS:()=>new Element()},navigator:{geolocation:{getCurrentPosition:(ok,no)=>{success=ok;failure=no}}},URL:{createObjectURL:blob=>{csvBlob=blob;return 'blob:test';},revokeObjectURL(){}},Blob,console};
+ const pageEvents={},radios=['seasonal','standard','daylight'].map(value=>Object.assign(new Element(),{value,checked:value==='seasonal'}));
+ const controls=[...['use-location','clock-12','day','actual-zone','actual-dst','zone'].map(id=>elements[id]),...radios];
+ ctx.addEventListener=(type,fn)=>pageEvents[type]=fn;ctx.document.querySelectorAll=()=>controls;
  vm.createContext(ctx);vm.runInContext(fs.readFileSync('dist/app.js','utf8'),ctx);await new Promise(setImmediate);
  assert(success);
  const resultIds=['selected','rise','noon','set','actual-rise','actual-noon','actual-set','before-noon','after-noon','night','actual-before-noon','actual-after-noon','actual-night'];
@@ -64,11 +67,27 @@ async function ui(mode,context){
   elements.chart.listeners.pointermove({clientX:650,clientY:300});elements.chart.listeners.keydown({key:'ArrowRight',preventDefault(){}});
   for(const id of resultIds)assert(!elements[id].textContent,id);
  }
+ // Leaves the page and comes back to it from the browser's memory, where every control that asks for a fresh start is
+ // reset. The controls must still match the results, with nothing worked out twice and no new location request.
+ function comeBack(){
+  const settings=()=>controls.map(({value,checked})=>({value,checked}));
+  const results=()=>[...resultIds.map(id=>elements[id].textContent),elements.prev.disabled,elements.next.disabled,elements.download.href,elements['location-status'].textContent,...elements.chart.children.map(e=>e.textContent)];
+  const kept=settings(),shown=results(),file=csvBlob,request=success;
+  for(const control of controls)control.autocomplete='off';
+  // A page that isn't kept loads again, so its controls go on asking.
+  pageEvents.pagehide({persisted:false});assert(controls.every(control=>control.autocomplete==='off'));
+  pageEvents.pagehide({persisted:true});
+  for(const control of controls)if(control.autocomplete==='off')Object.assign(control,control===elements.zone?{value:'Etc/GMT+12'}:radios.includes(control)?{checked:control.value==='seasonal'}:{value:'',checked:control===elements['use-location']});
+  assert(controls.every(control=>control.autocomplete==='on'));
+  pageEvents.pageshow({persisted:true});assert(controls.every(control=>control.autocomplete==='off'));
+  assert.deepEqual(settings(),kept);assert.deepEqual(results(),shown);assert.equal(csvBlob,file);assert.equal(success,request);
+ }
  const locate=()=>success({coords:{latitude:-33.8688,longitude:151.2093}});
  const toggle=checked=>{elements['use-location'].checked=checked;elements['use-location'].listeners.change();};
  assertAskingForLocation();
  if(mode==='denied'){
   failure({code:1});assert.equal(elements['use-location'].checked,false);assert(/blocked/.test(elements['location-status'].textContent));assertAskingForLocation();
+  comeBack();assert.equal(elements['use-location'].checked,false);
   toggle(true);failure({code:3});assert(/couldn’t be found/.test(elements['location-status'].textContent));
   assert.equal(elements.page.dataset.located,undefined);
   toggle(true);
@@ -76,7 +95,7 @@ async function ui(mode,context){
  if(mode==='race'){toggle(false);locate();assertAskingForLocation();toggle(true);}
  locate();
  assert.equal(elements.page.dataset.located,'yes');assert(elements['location-name'].textContent.includes('-33.868800'));assert(elements.download.href);
- toggle(false);assertAskingForLocation();
+ toggle(false);assertAskingForLocation();comeBack();assert.equal(elements['use-location'].checked,false);
  toggle(true);assertAskingForLocation();locate();
  assert.equal(elements['actual-zone'].value,browserZone);assert.equal(elements.zone.value,browserZone);
  // The page says so when it can't use the browser's zone, and only then.
@@ -91,6 +110,9 @@ async function ui(mode,context){
  assert(elements.chart.children.some(e=>e.textContent==='12:00 PM'));
  assert(elements.chart.children.some(e=>e.textContent==='11:59 PM'));
  elements.zone.value='America/Denver';elements.zone.listeners.change();
+ radios.forEach(radio=>radio.checked=radio.value==='daylight');elements['clock-policy'].listeners.change({target:radios[2]});
+ comeBack();assert.equal(elements.zone.value,'America/Denver');assert.equal(elements['clock-12'].checked,true);assert.equal(radios[2].checked,true);
+ radios.forEach(radio=>radio.checked=radio.value==='seasonal');elements['clock-policy'].listeners.change({target:radios[0]});
  // The download is one fixed 24-hour format, whatever the clock setting.
  assert(!/ (AM|PM)\b/.test(await csvBlob.text()));assert(/\d\d:\d\d:\d\d UTC/.test(await csvBlob.text()));
  elements['clock-12'].checked=false;elements['clock-12'].listeners.change();
@@ -117,6 +139,7 @@ async function ui(mode,context){
  elements['clear-date'].onclick();
  elements.chart.listeners.pointermove({clientX:650,clientY:300});assert.equal(elements.day.value,'');assert.equal(elements.tip.hidden,false);
  assert.equal(elements.day.value,'');assert.equal(elements.selected.textContent,'—');assert.equal(elements['actual-dst'].indeterminate,true);assert.equal(elements.prev.disabled,true);
+ comeBack();
  elements['clock-policy'].listeners.change({target:{value:'standard'}});
  elements.chart.listeners.keydown({key:'ArrowRight',preventDefault(){}});
  assert.notEqual(elements.day.value,'');assert.notEqual(elements.rise.textContent,'—');
@@ -132,6 +155,9 @@ const html=fs.readFileSync('dist/index.html','utf8');
 assert(html.includes('<div class="settings" hidden>'));assert(html.includes('<span id="solid-lines">'));
 assert(/JavaScript/.test(html.match(/id="location-status"[^>]*>([^<]*)/)[1]));
 assert(html.includes('prefers-color-scheme:dark'));
+// A browser can put old choices back after the script has read them. Firefox decides that as it reads each control,
+// before any script runs, so the page itself asks for a fresh start.
+for(const control of html.match(/<(?:input|select)\b[^>]*>/g))assert(control.includes(' autocomplete="off"'),control);
 // Small text stays readable on its background (WCAG AA, 4.5:1) in light and dark.
 const luminance=hex=>hex.match(/[0-9a-f]{2}/g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
 const contrast=(a,b)=>{const [dim,bright]=[luminance(a),luminance(b)].sort((x,y)=>x-y);return (bright+.05)/(dim+.05);};
