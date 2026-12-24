@@ -21,8 +21,8 @@ Plain HTML, CSS and JavaScript that the browser runs as written. No compiler, bu
 
 - Build: none; serve dist directly.
 - Preview: `python3 -m http.server 8765 --directory dist`.
-- Syntax checks (requires Node.js): `node --check dist/app.js`, `node --check dist/solar.js` and `node --check dist/zones.js`.
-- Manual check: run the preview and open it on localhost; verify that nothing is shown before location is allowed, the chart, hover times, dates across years including leap day, the worldwide menu, geolocation success/denial/cancellation, local date boundaries and polar gaps.
+- Syntax checks (requires Node.js): `node --check dist/app.js`, `node --check dist/solar.js`, `node --check dist/words.js` and `node --check dist/zones.js`.
+- Manual check: run the preview and open it on localhost; verify that nothing is shown before location is allowed, the chart, hover times, dates across years including leap day, the worldwide menu, geolocation success/denial/cancellation, local date boundaries, polar gaps, and a language other than English, including the footer's link.
 - Regression check: `node tests/worldwide.cjs`.
 
 ## Checks
@@ -32,13 +32,13 @@ Which checks each kind of change needs, under the shared `AGENTS.md` §4. A chan
 | Change | Checks |
 | --- | --- |
 | **Documents:** `README.md`, this file, `LICENSE` | No script checks these. Read the changed text against the code, command or setting it describes, and check that changed links work |
-| **Settings and toolchain:** Node.js or its path | `node --check dist/app.js`, `node --check dist/solar.js`, `node --check dist/zones.js` and `node tests/worldwide.cjs`, with the new Node.js |
+| **Settings and toolchain:** Node.js or its path | `node --check dist/app.js`, `node --check dist/solar.js`, `node --check dist/words.js`, `node --check dist/zones.js` and `node tests/worldwide.cjs`, with the new Node.js |
 | **Settings and toolchain:** the preview's `python3` | `python3 -m http.server 8765 --directory dist`, and the page opens |
 | **Settings and toolchain:** `.gitignore`, `.openai/hosting.json` | No script checks these, and the page doesn't use them. Read the change |
 | **Source:** `dist/solar.js`, `dist/zones.js` | `node --check` on each file changed, `node tests/worldwide.cjs`, and the manual check |
 | **Source:** `tests/worldwide.cjs` | `node tests/worldwide.cjs` |
-| **Interface:** `dist/app.js` | `node --check dist/app.js`, `node tests/worldwide.cjs`, and the manual check |
-| **Interface:** `dist/index.html` | `node tests/worldwide.cjs`, which reads the page's markup, and the manual check |
+| **Interface:** `dist/app.js`, `dist/words.js` | `node --check` on each file changed, `node tests/worldwide.cjs`, and the manual check |
+| **Interface:** `dist/index.html` | `node tests/worldwide.cjs`, which reads the page's markup and compares its text with the translations, and the manual check |
 | **Release** | This repository has no release check of its own. The website copy is a change to `fahlman/ryan.fahlsing.com` and needs that repository's checks. [Releases](#releases) says who approves it |
 
 **What runs automatically:** none of these. The repository has no GitHub workflows and no commit or push hooks. GitHub's own secret scanning checks each push.
@@ -46,7 +46,8 @@ Which checks each kind of change needs, under the shared `AGENTS.md` §4. A chan
 ## Modules
 
 - `dist/index.html` owns markup and styles.
-- `dist/app.js` owns the interface. It depends on `dist/zones.js`.
+- `dist/app.js` owns the interface. It depends on `dist/words.js` and `dist/zones.js`.
+- `dist/words.js` owns the translations and the choice of language. It depends on none of the others.
 - `dist/zones.js` owns time zone conversion, each year's events by local date, and the daylight and night totals. It depends on `dist/solar.js`.
 - `dist/solar.js` owns solar calculations and depends on neither.
 
@@ -60,7 +61,7 @@ No packages or external runtime dependencies. The page stores no data. CSV is an
 ## Releases
 
 - **Approval.** No release process is approved. Each publication needs Ryan's own approval.
-- **Website copy.** The page is live at https://ryan.fahlsing.com/solar-times, as a hand-made copy of the four `dist/` files in `public/solar-times/` of `fahlman/ryan.fahlsing.com`. To refresh it, copy the four files from this repository's `main`, put `/solar-times/` in front of the three script paths in the copied `index.html`, and open a pull request there, following that repository's `REPO_AGENTS.md`. Merging that pull request publishes the page. This path has no switch here.
+- **Website copy.** The page is live at https://ryan.fahlsing.com/solar-times, as a hand-made copy of the `dist/` files in `public/solar-times/` of `fahlman/ryan.fahlsing.com`. To refresh it, copy the five files from this repository's `main`, put `/solar-times/` in front of the four script paths in the copied `index.html`, and open a pull request there, following that repository's `REPO_AGENTS.md`. Merging that pull request publishes the page. This path has no switch here.
 - **Sites.** The existing Sites identity is kept in `.openai/hosting.json` for provenance. Use the Sites workflow only when publication is requested. This path has no switch here.
 - Merging here publishes nothing. The project tags no releases, so it has no tag style.
 
