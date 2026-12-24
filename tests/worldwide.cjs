@@ -234,6 +234,7 @@ const marks=text=>text.match(/\{\w+\}|[[\]]/g)?.sort().join()??'';
 for(const [english,entry] of Object.entries(translations)){
  assert.deepEqual(Object.keys(entry),languages.slice(1),english);
  for(const [id,text] of Object.entries(entry)){assert(text&&text===text.trim(),`${id}: ${english}`);assert.equal(marks(text),marks(english),`${id}: ${english}`);}
+ assert(!/ [:;!?»]|« /.test(entry.fr),`fr needs a no-break space: ${english}`);
 }
 for(const english of ['Date','Actual zone','Comparison zone','Event','Actual time','Comparison time','Comparison date','Sunrise','Solar noon','Sunset','{days} day','{days} days'])
  for(const text of Object.values(translations[english]))assert(!/[,"\n]/.test(text),`${text} would break the CSV file`);

@@ -1,6 +1,7 @@
 (root=>{
 // The page is written in English, in index.html and app.js. Each entry here is one of its strings in the other languages.
 // {Braces} are filled in later and [brackets] mark a link. Column names can't have commas, because the download is a CSV file.
+// French has a no-break space, \u00a0, inside « » and before : ; ! and ?, so a line never starts with a mark.
 const translations={
  'A year in sunlight.':{
   de:'Ein Jahr im Sonnenlicht.',
@@ -408,7 +409,7 @@ const translations={
  'Dashed lines show the same solar events using the comparison settings. Durations use midnight to midnight for the selected date in each section’s clock, split at 12:00 p.m. Night is time below the sunrise and sunset horizon. Chart dates belong to the actual time zone; comparison times may fall on the previous or following day. Time zone rules come from your browser; the menu is sorted by current UTC offset. Supported years: 2007–2100. Future dates assume currently known time zone rules continue. Missing polar sunrise or sunset is shown as —. Permanent daylight saving time models one hour ahead of the standard offset throughout the year.':{
   de:'Gestrichelte Linien zeigen dieselben Sonnenereignisse mit den Vergleichseinstellungen. Zeitspannen reichen am ausgewählten Datum von Mitternacht bis Mitternacht nach der Uhr des jeweiligen Bereichs, geteilt um 12:00 Uhr mittags. Nacht ist die Zeit, in der die Sonne unter dem Horizont für Auf- und Untergang steht. Die Daten im Diagramm gelten für die tatsächliche Zeitzone; Vergleichszeiten können auf den vorherigen oder folgenden Tag fallen. Die Zeitzonenregeln stammen aus deinem Browser; das Menü ist nach aktuellem UTC-Versatz sortiert. Unterstützte Jahre: 2007–2100. Für künftige Daten wird angenommen, dass die heute bekannten Zeitzonenregeln weiter gelten. Fehlt in Polargebieten ein Sonnenauf- oder -untergang, wird — angezeigt. Dauerhafte Sommerzeit liegt das ganze Jahr eine Stunde vor der Normalzeit.',
   es:'Las líneas discontinuas muestran los mismos eventos solares con los ajustes de comparación. Las duraciones van de medianoche a medianoche de la fecha seleccionada según el reloj de cada sección, divididas a las 12:00 del mediodía. La noche es el tiempo en que el sol está por debajo del horizonte de salida y puesta. Las fechas del gráfico corresponden a la zona horaria real; las horas de comparación pueden caer en el día anterior o el siguiente. Las reglas de zona horaria provienen de tu navegador; el menú está ordenado por la diferencia actual con UTC. Años admitidos: 2007–2100. Las fechas futuras suponen que las reglas conocidas hoy se mantienen. Si en zonas polares no hay amanecer o atardecer, se muestra —. El horario de verano permanente va una hora por delante del horario estándar todo el año.',
-  fr:'Les lignes en pointillés montrent les mêmes événements solaires avec les réglages de comparaison. Les durées vont de minuit à minuit pour la date choisie, selon l’heure de chaque section, et sont partagées à midi (12:00). La nuit est le temps passé sous l’horizon de lever et de coucher. Les dates du graphique suivent le fuseau horaire réel ; les heures de comparaison peuvent tomber la veille ou le lendemain. Les règles des fuseaux horaires viennent de votre navigateur ; le menu est trié selon le décalage UTC actuel. Années prises en charge : 2007–2100. Pour les dates futures, les règles connues aujourd’hui sont supposées inchangées. Dans les régions polaires, un lever ou un coucher absent est indiqué par —. L’heure d’été permanente avance d’une heure sur l’heure normale toute l’année.',
+  fr:'Les lignes en pointillés montrent les mêmes événements solaires avec les réglages de comparaison. Les durées vont de minuit à minuit pour la date choisie, selon l’heure de chaque section, et sont partagées à midi (12:00). La nuit est le temps passé sous l’horizon de lever et de coucher. Les dates du graphique suivent le fuseau horaire réel\u00a0; les heures de comparaison peuvent tomber la veille ou le lendemain. Les règles des fuseaux horaires viennent de votre navigateur\u00a0; le menu est trié selon le décalage UTC actuel. Années prises en charge\u00a0: 2007–2100. Pour les dates futures, les règles connues aujourd’hui sont supposées inchangées. Dans les régions polaires, un lever ou un coucher absent est indiqué par —. L’heure d’été permanente avance d’une heure sur l’heure normale toute l’année.',
   it:'Le linee tratteggiate mostrano gli stessi eventi solari con le impostazioni di confronto. Le durate vanno da mezzanotte a mezzanotte della data selezionata, secondo l’ora di ciascuna sezione, e sono divise alle 12:00. La notte è il tempo in cui il sole è sotto l’orizzonte di alba e tramonto. Le date del grafico seguono il fuso orario effettivo; gli orari di confronto possono cadere nel giorno precedente o successivo. Le regole dei fusi orari provengono dal tuo browser; il menu è ordinato in base alla differenza attuale da UTC. Anni supportati: 2007–2100. Per le date future si presume che le regole note oggi restino valide. Nelle zone polari, un’alba o un tramonto assente è indicato con —. L’ora legale permanente è avanti di un’ora rispetto all’ora solare per tutto l’anno.',
   ja:'破線は、同じ太陽の現象を比較の設定で表したものです。長さは、選択した日の各欄の時計で午前0時から翌午前0時までを対象とし、正午（12:00）で分けています。夜は、太陽が日の出・日の入りの基準となる地平線より下にある時間です。グラフの日付は実際のタイムゾーンのもので、比較の時刻は前日または翌日になることがあります。タイムゾーンの規則はブラウザのもので、メニューは現在のUTCとの時差の順に並んでいます。対応する年は2007～2100年です。将来の日付は、現在わかっている規則が続くものとして計算しています。極地で日の出や日の入りがない日は — と表示します。「一年中夏時間」は、年間を通して標準時より1時間進めたものです。',
   ko:'점선은 같은 태양 현상을 비교 설정으로 보여 줍니다. 길이는 선택한 날짜의 자정부터 다음 자정까지를 각 영역의 시계로 계산하며, 낮 12:00를 기준으로 나눕니다. 밤은 태양이 일출·일몰 기준 지평선 아래에 있는 시간입니다. 차트의 날짜는 실제 시간대를 따르며, 비교 시각은 전날이나 다음 날이 될 수 있습니다. 시간대 규칙은 브라우저에서 가져오며, 메뉴는 현재 UTC 시차 순으로 정렬됩니다. 지원 연도: 2007~2100년. 미래의 날짜는 현재 알려진 규칙이 계속된다고 가정합니다. 극지방에서 일출이나 일몰이 없으면 —로 표시됩니다. 연중 서머타임은 일 년 내내 표준시보다 한 시간 빠릅니다.',
@@ -512,7 +513,7 @@ const translations={
  'Actual: {time}':{
   de:'Tatsächlich: {time}',
   es:'Real: {time}',
-  fr:'Réel : {time}',
+  fr:'Réel\u00a0: {time}',
   it:'Effettivo: {time}',
   ja:'実際：{time}',
   ko:'실제: {time}',
@@ -525,7 +526,7 @@ const translations={
  'Comparison: {time}':{
   de:'Vergleich: {time}',
   es:'Comparación: {time}',
-  fr:'Comparaison : {time}',
+  fr:'Comparaison\u00a0: {time}',
   it:'Confronto: {time}',
   ja:'比較：{time}',
   ko:'비교: {time}',
@@ -538,7 +539,7 @@ const translations={
  'Difference: same time':{
   de:'Unterschied: gleiche Zeit',
   es:'Diferencia: misma hora',
-  fr:'Différence : même heure',
+  fr:'Différence\u00a0: même heure',
   it:'Differenza: stessa ora',
   ja:'差：同じ時刻',
   ko:'차이: 같은 시각',
@@ -551,7 +552,7 @@ const translations={
  'Difference: {sign}{hours}h {minutes}m':{
   de:'Unterschied: {sign}{hours} Std. {minutes} Min.',
   es:'Diferencia: {sign}{hours} h {minutes} min',
-  fr:'Différence : {sign}{hours} h {minutes} min',
+  fr:'Différence\u00a0: {sign}{hours} h {minutes} min',
   it:'Differenza: {sign}{hours} h {minutes} min',
   ja:'差：{sign}{hours}時間{minutes}分',
   ko:'차이: {sign}{hours}시간 {minutes}분',
@@ -655,7 +656,7 @@ const translations={
  'To see solar times, check “{setting}” and allow location access when your browser asks.':{
   de:'Um Sonnenzeiten zu sehen, aktiviere „{setting}“ und erlaube den Standortzugriff, wenn dein Browser fragt.',
   es:'Para ver los horarios del sol, marca «{setting}» y permite el acceso a la ubicación cuando tu navegador lo pida.',
-  fr:'Pour voir les heures du soleil, cochez « {setting} » et autorisez l’accès à la position lorsque votre navigateur le demande.',
+  fr:'Pour voir les heures du soleil, cochez «\u00a0{setting}\u00a0» et autorisez l’accès à la position lorsque votre navigateur le demande.',
   it:'Per vedere gli orari del sole, seleziona “{setting}” e consenti l’accesso alla posizione quando il browser lo chiede.',
   ja:'日の出・日の入りの時刻を見るには、「{setting}」をオンにし、ブラウザの確認で位置情報の使用を許可してください。',
   ko:'일출·일몰 시각을 보려면 ‘{setting}’을 선택하고 브라우저가 물으면 위치 접근을 허용하세요.',
@@ -694,7 +695,7 @@ const translations={
  'Your location couldn’t be found. Make sure location is turned on for your device and browser, then check “{setting}” to try again.':{
   de:'Dein Standort wurde nicht gefunden. Stelle sicher, dass die Ortung für dein Gerät und deinen Browser eingeschaltet ist, und aktiviere dann „{setting}“, um es erneut zu versuchen.',
   es:'No se pudo encontrar tu ubicación. Comprueba que la ubicación esté activada en tu dispositivo y en el navegador, y marca «{setting}» para volver a intentarlo.',
-  fr:'Votre position est introuvable. Vérifiez que la localisation est activée sur votre appareil et dans votre navigateur, puis cochez « {setting} » pour réessayer.',
+  fr:'Votre position est introuvable. Vérifiez que la localisation est activée sur votre appareil et dans votre navigateur, puis cochez «\u00a0{setting}\u00a0» pour réessayer.',
   it:'Impossibile trovare la tua posizione. Verifica che la localizzazione sia attiva sul dispositivo e nel browser, poi seleziona “{setting}” per riprovare.',
   ja:'現在地が見つかりませんでした。デバイスとブラウザで位置情報がオンになっていることを確認し、「{setting}」をオンにしてもう一度お試しください。',
   ko:'위치를 찾을 수 없습니다. 기기와 브라우저에서 위치가 켜져 있는지 확인한 다음 ‘{setting}’을 선택해 다시 시도하세요.',
